@@ -1,0 +1,28 @@
+name: infinity-factoring
+
+# Base exclusiva de INFINITY FACTORING.
+# Escucha solo en 127.0.0.1:54329. No usa los servicios PostgreSQL 16, 17 ni 18 del equipo.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: infinity-factoring-postgres
+    env_file:
+      - path: docker/local.env
+        required: true
+    environment:
+      POSTGRES_USER: infinity_migrator
+      POSTGRES_DB: infinity_factoring
+    ports:
+      - "127.0.0.1:54329:5432"
+    volumes:
+      - infinity_factoring_pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U infinity_migrator -d infinity_factoring"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  infinity_factoring_pgdata:

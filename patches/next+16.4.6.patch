@@ -1,0 +1,13 @@
+diff --git a/node_modules/next/dist/build/utils.js b/node_modules/next/dist/build/utils.js
+index cba841e..33ff258 100644
+--- a/node_modules/next/dist/build/utils.js
++++ b/node_modules/next/dist/build/utils.js
+@@ -662,7 +662,7 @@ async function isPageStatic({ dir, page, distDir, configFileName, httpAgentOptio
+             hasStaticProps: false,
+             hasServerProps: false,
+             isNextImageImported: false,
+-            appConfig: {}
++            appConfig: { revalidate: 0 }
+         };
+     }
+     await (0, _createincrementalcache.createIncrementalCache)({
