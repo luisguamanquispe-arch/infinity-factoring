@@ -1,0 +1,31 @@
+name: Validate application
+
+on:
+  push:
+    branches:
+      - work/flujo-factoring-single-company
+  pull_request:
+    branches:
+      - master
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL_MIGRATE: postgresql://infinity_migrator:local_ci_only@127.0.0.1:5432/infinity_factoring
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Validate Prisma schema
+        run: npx prisma validate
+      - name: ESLint
+        run: npm run lint
+      - name: TypeScript
+        run: npm run typecheck
