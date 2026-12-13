@@ -23,7 +23,6 @@ export function CustomersPanel({ customers }: { customers: Customer[] }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [uploadingId, setUploadingId] = useState<string | null>(null);
   async function create(formData: FormData) {
     setBusy(true); setError(null);
     try {
@@ -73,6 +72,7 @@ export function RequestsPanel({ requests, customers, isClient }: { requests: Req
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [uploadingId, setUploadingId] = useState<string | null>(null);
   async function create(formData: FormData) {
     setBusy(true); setError(null);
     try {
