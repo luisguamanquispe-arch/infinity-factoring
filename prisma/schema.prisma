@@ -39,6 +39,21 @@ enum ParameterStatus {
   RETIRED
 }
 
+enum CustomerType {
+  NATURAL_PERSON
+  LEGAL_ENTITY
+}
+
+enum RequestStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  OBSERVED
+  RESUBMITTED
+  APPROVED
+  REJECTED
+}
+
 model Organization {
   id                     String             @id @default(cuid())
   slug                   String             @unique
@@ -54,6 +69,8 @@ model Organization {
   roles                  Role[]
   financialParameters    FinancialParameter[]
   auditLogs              AuditLog[]
+  customers              Customer[]
+  factoringRequests      FactoringRequest[]
 }
 
 model Branch {
@@ -94,6 +111,8 @@ model User {
   passwordResets    PasswordResetToken[]
   auditLogs         AuditLog[]
   parameterVersions FinancialParameterVersion[]
+  customerProfile  Customer?
+  createdRequests  FactoringRequest[]
 
   @@index([organizationId])
   @@index([realm])
@@ -233,4 +252,51 @@ model FinancialParameterVersion {
 
   @@unique([parameterId, versionNumber])
   @@index([organizationId])
+}
+
+/// Cliente externo de FLUJO FACTORING. No es una organización/tenant.
+model Customer {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  userId         String?      @unique
+  user           User?        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  type           CustomerType
+  identification String
+  legalName      String?
+  firstName      String?
+  lastName       String?
+  email          String?
+  phone          String?
+  address        String?
+  economicActivity String?
+  notes          String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  requests       FactoringRequest[]
+
+  @@unique([organizationId, identification])
+  @@index([organizationId, type])
+  @@index([organizationId, legalName])
+}
+
+/// Solicitud inicial de compra de cartera. No constituye aprobación de compra ni desembolso.
+model FactoringRequest {
+  id             String        @id @default(cuid())
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  customerId     String
+  customer       Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  createdByUserId String
+  createdBy      User          @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+  reference      String        @unique
+  subject        String
+  description    String?
+  status         RequestStatus @default(DRAFT)
+  submittedAt    DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([organizationId, status, createdAt])
+  @@index([customerId, createdAt])
 }
