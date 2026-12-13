@@ -10,6 +10,8 @@ import { createAdminPrisma } from "@/server/db/admin-client";
 import { assertAppRole, disconnectAppPrisma, getAppPrisma } from "@/server/db/client";
 import { withRls } from "@/server/db/rls";
 import { loginHandler, sessionHandler, usersHandler } from "@/server/http/handlers";
+import { createRequestDocument, getRequestDocument } from "@/modules/factoring/service";
+import { deletePrivateUpload } from "@/modules/factoring/private-storage";
 
 const meta = { ipAddress: "203.0.113.10", userAgent: "vitest" };
 const password = "Clave-Prueba-123";
@@ -253,6 +255,54 @@ describe("fase 1", () => {
     ).rejects.toThrow();
     const count = await admin.financialParameter.count();
     expect(count).toBe(0);
+  });
+
+  it("limita la descarga de documentos al cliente titular de la solicitud", async () => {
+    const clientA = await admin.user.findUniqueOrThrow({ where: { email: "cliente-a@prueba.local" } });
+    const clientAActor = await resolveSession(world.clientAToken);
+    const clientBToken = (await login({ email: "cliente-b@prueba.local", password, ...meta })).token;
+    const clientBActor = await resolveSession(clientBToken);
+    if (!clientAActor || !clientBActor) throw new Error("No se resolvieron las sesiones de los clientes.");
+
+    const customer = await admin.customer.create({
+      data: {
+        organizationId: world.orgA,
+        userId: clientA.id,
+        type: "LEGAL_ENTITY",
+        identification: "DOC-CLIENTE-A",
+        legalName: "Cliente A de prueba",
+      },
+    });
+    const requestRecord = await admin.factoringRequest.create({
+      data: {
+        organizationId: world.orgA,
+        customerId: customer.id,
+        createdByUserId: clientA.id,
+        reference: "SOL-TEST-DOC-CLIENTE-A",
+        subject: "Solicitud de prueba con documento",
+        status: "SUBMITTED",
+        submittedAt: new Date(),
+      },
+    });
+
+    const file = new File([Buffer.from("%PDF-1.7\\ncontenido de prueba")], "evidencia.pdf", {
+      type: "application/pdf",
+    });
+    const uploaded = await createRequestDocument(clientAActor, requestRecord.id, file, meta);
+    const stored = await admin.requestDocument.findUniqueOrThrow({
+      where: { id: uploaded.id },
+      select: { storageKey: true },
+    });
+    try {
+      const ownDocument = await getRequestDocument(clientAActor, uploaded.id, meta);
+      expect(ownDocument.id).toBe(uploaded.id);
+      await expect(getRequestDocument(clientBActor, uploaded.id, meta)).rejects.toMatchObject({
+        status: 404,
+        code: "document_not_found",
+      });
+    } finally {
+      await deletePrivateUpload(stored.storageKey);
+    }
   });
 
   it("restablece la contraseña sin devolver el token y revoca la sesión anterior", async () => {
