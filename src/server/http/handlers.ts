@@ -245,6 +245,18 @@ export function requestDocumentsHandler(request: Request, requestId: string) {
   return handle(request, async () => {
     const actor = await currentActor(request);
     if (request.method !== "POST") throw new AppError(405, "method_not_allowed", "Método no permitido.");
+    // Rechaza temprano cargas declaradas excesivas antes de materializar el multipart en memoria.
+    // El límite del archivo individual (10 MB) se vuelve a comprobar en savePrivateUpload.
+    const contentLength = request.headers.get("content-length");
+    if (contentLength !== null) {
+      const declaredBytes = Number(contentLength);
+      if (!Number.isSafeInteger(declaredBytes) || declaredBytes < 0) {
+        throw new AppError(400, "invalid_content_length", "El tamaño de la solicitud no es válido.");
+      }
+      if (declaredBytes > 11 * 1024 * 1024) {
+        throw new AppError(413, "request_too_large", "La solicitud supera el tamaño máximo permitido para adjuntar un archivo.");
+      }
+    }
     const form = await request.formData();
     const file = form.get("file");
     if (!(file instanceof File)) throw new AppError(400, "file_required", "Seleccione un archivo para adjuntar.");
