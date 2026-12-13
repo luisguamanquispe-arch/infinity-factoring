@@ -9,6 +9,8 @@ const LINKS = [
   { href: "/roles", label: "Roles", allow: (session: SessionContext) => session.permissions.some((code) => code.endsWith(".roles.read")) },
   { href: "/organizaciones", label: "Organizaciones", allow: (session: SessionContext) => session.permissions.includes("platform.organizations.read") },
   { href: "/sucursales", label: "Sucursales", allow: (session: SessionContext) => session.permissions.some((code) => code.endsWith(".branches.read")) },
+  { href: "/clientes", label: "Clientes", allow: (session: SessionContext) => session.permissions.includes("organization.customers.read") },
+  { href: "/solicitudes", label: "Solicitudes", allow: (session: SessionContext) => session.permissions.includes("organization.requests.read") || session.permissions.includes("portal.requests.read") },
   { href: "/perfil", label: "Perfil", allow: (session: SessionContext) => session.permissions.some((code) => code.endsWith(".profile.read")) },
 ];
 
