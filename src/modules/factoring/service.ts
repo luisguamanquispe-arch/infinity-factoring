@@ -348,12 +348,13 @@ export async function approveFactoringRequest(
   const organizationId = requireCompanyActor(actor);
   requirePermission(actor, "requests.approve");
   return withRls(contextOf(actor), async (db) => {
-    const locked = await db.$queryRaw<Array<{ id: string }>>`
-      SELECT id FROM "FactoringRequest"
+    const locked = await db.$queryRaw<Array<{ id: string; status: string }>>`
+      SELECT id, status FROM "FactoringRequest"
       WHERE id = ${requestId} AND "organizationId" = ${organizationId}
       FOR UPDATE
     `;
     if (locked.length === 0) throw new AppError(404, "request_not_found", "La solicitud no existe o no tiene acceso.");
+    if (locked[0].status === "APPROVED") throw new AppError(409, "approval_complete", "La solicitud ya tiene aprobación final.");
 
     const existing = await db.requestApproval.findMany({
       where: { requestId, organizationId },
@@ -373,12 +374,20 @@ export async function approveFactoringRequest(
       include: { approver: { select: { id: true, fullName: true } } },
     });
     const approvalCount = existing.length + 1;
+    const updatedRequest = approvalCount === 2
+      ? await db.factoringRequest.update({
+          where: { id: requestId },
+          data: { status: "APPROVED" },
+          select: { status: true },
+        })
+      : null;
+    const requestStatus = updatedRequest?.status ?? locked[0].status;
     await writeAudit(db, {
       organizationId, actorUserId: actor.userId, action: "request.approved",
       entityType: "RequestApproval", entityId: approval.id,
       ipAddress: meta.ipAddress, userAgent: meta.userAgent,
-      newValues: { requestId, approvalNumber, approvalCount, finalApprovalReached: approvalCount === 2, requestStatus: updatedRequest?.status ?? locked[0].status },
+      newValues: { requestId, approvalNumber, approvalCount, finalApprovalReached: approvalCount === 2, requestStatus },
     });
-    return { approval, approvalCount, requiredApprovals: 2, finalApprovalReached: approvalCount === 2, requestStatus: updatedRequest?.status ?? locked[0].status };
+    return { approval, approvalCount, requiredApprovals: 2, finalApprovalReached: approvalCount === 2, requestStatus };
   });
 }
