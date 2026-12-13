@@ -166,9 +166,7 @@ export function organizationsHandler(request: Request) {
   return handle(request, async () => {
     const actor = await currentActor(request);
     if (request.method === "GET") return json({ organizations: await listOrganizations(actor) });
-    const body = parse(organizationSchema, await readJson(request));
-    const organization = await createOrganization(actor, body, requestMeta(request));
-    return json({ organization }, 201);
+    throw new AppError(409, "single_company", "INFINITY FACTORING está configurado exclusivamente para FLUJO FACTORING S.A.; no se permite crear otras organizaciones.");
   });
 }
 
