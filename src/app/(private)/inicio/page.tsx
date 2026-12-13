@@ -17,7 +17,6 @@ export default async function DashboardPage() {
   const cards = [
     ["Usuarios", data.userCount],
     ["Sucursales", data.branchCount],
-    ["Organizaciones", data.organizationCount],
     ["Parámetros financieros", data.parameterCount],
   ].filter((item) => item[1] !== null);
   return (
@@ -27,7 +26,7 @@ export default async function DashboardPage() {
       <p className="mt-2 max-w-3xl text-sm text-[#5c6b7a]">
         {session.realm === "CLIENT"
           ? "Este portal todavía no recibe documentos ni solicitudes. La carga inicial, cuando esté disponible, será una precalificación y no una aprobación de compra."
-          : "Los módulos de cartera, cotización, desembolso y cobranza se habilitan en fases posteriores. Esta pantalla solo muestra información real del sistema."}
+          : "INFINITY FACTORING — gestión interna de FLUJO FACTORING S.A. La primera entrega incorpora clientes, solicitudes y expedientes. Esta pantalla muestra información real del sistema."}
       </p>
       {data.parameterCount === 0 ? (
         <p className="mt-4 max-w-3xl rounded-lg bg-[#f4efe4] px-4 py-3 text-sm">
@@ -35,7 +34,7 @@ export default async function DashboardPage() {
         </p>
       ) : data.parameterCount === null ? (
         <p className="mt-4 max-w-3xl rounded-lg bg-[#f4efe4] px-4 py-3 text-sm">
-          Los parámetros financieros pertenecen a cada organización. Esta fase no precarga tasas ni porcentajes.
+          Los parámetros financieros serán definidos exclusivamente por FLUJO FACTORING S.A. Esta entrega no precarga tasas ni porcentajes.
         </p>
       ) : null}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
