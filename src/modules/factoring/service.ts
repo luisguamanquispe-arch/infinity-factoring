@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@generated/prisma/client";
 import { writeAudit } from "@/modules/audit/writer";
+import { deletePrivateUpload, savePrivateUpload } from "@/modules/factoring/private-storage";
 import { requirePermission } from "@/modules/identity/user-service";
 import type { SessionContext } from "@/modules/identity/types";
 import { withRls, type RlsContext } from "@/server/db/rls";
@@ -116,6 +117,10 @@ export async function listFactoringRequests(actor: SessionContext) {
         customer: {
           select: { id: true, type: true, identification: true, legalName: true, firstName: true, lastName: true },
         },
+        documents: {
+          orderBy: { createdAt: "desc" },
+          select: { id: true, originalName: true, mimeType: true, sizeBytes: true, createdAt: true },
+        },
       },
     }),
   );
@@ -172,4 +177,91 @@ export async function createFactoringRequest(
   } catch (error) {
     rethrow(error);
   }
+}
+
+
+export async function createRequestDocument(
+  actor: SessionContext,
+  requestId: string,
+  file: File,
+  meta: { ipAddress: string | null; userAgent: string | null },
+) {
+  if (!actor.organizationId) throw new AppError(403, "forbidden", "La cuenta no pertenece a FLUJO FACTORING.");
+  if (actor.realm === "CLIENT") requirePermission(actor, "requests.create");
+  else {
+    requireCompanyActor(actor);
+    requirePermission(actor, "requests.create");
+  }
+
+  let stored: Awaited<ReturnType<typeof savePrivateUpload>> | null = null;
+  try {
+    const result = await withRls(contextOf(actor), async (db) => {
+      const request = await db.factoringRequest.findFirst({
+        where: { id: requestId, organizationId: actor.organizationId },
+        select: { id: true, reference: true },
+      });
+      if (!request) throw new AppError(404, "request_not_found", "La solicitud no existe o no tiene acceso.");
+
+      stored = await savePrivateUpload(file);
+      const document = await db.requestDocument.create({
+        data: {
+          organizationId: actor.organizationId!,
+          requestId,
+          uploadedByUserId: actor.userId,
+          originalName: stored.originalName,
+          storageKey: stored.storageKey,
+          mimeType: stored.mimeType,
+          sizeBytes: stored.sizeBytes,
+          sha256: stored.sha256,
+        },
+        select: { id: true, originalName: true, mimeType: true, sizeBytes: true, createdAt: true },
+      });
+      await writeAudit(db, {
+        organizationId: actor.organizationId,
+        actorUserId: actor.userId,
+        action: "request.document.uploaded",
+        entityType: "RequestDocument",
+        entityId: document.id,
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+        newValues: { requestId, reference: request.reference, mimeType: document.mimeType, sizeBytes: document.sizeBytes },
+      });
+      return document;
+    });
+    return result;
+  } catch (error) {
+    if (stored) await deletePrivateUpload(stored.storageKey);
+    rethrow(error);
+  }
+}
+
+export async function getRequestDocument(
+  actor: SessionContext,
+  documentId: string,
+  meta: { ipAddress: string | null; userAgent: string | null },
+) {
+  if (!actor.organizationId) throw new AppError(403, "forbidden", "La cuenta no pertenece a FLUJO FACTORING.");
+  if (actor.realm === "CLIENT") requirePermission(actor, "requests.read");
+  else {
+    requireCompanyActor(actor);
+    requirePermission(actor, "requests.read");
+  }
+  return withRls(contextOf(actor), async (db) => {
+    const document = await db.requestDocument.findFirst({
+      where: { id: documentId, organizationId: actor.organizationId },
+      select: { id: true, requestId: true, originalName: true, storageKey: true, mimeType: true, sizeBytes: true, sha256: true },
+    });
+    if (!document) throw new AppError(404, "document_not_found", "El documento no existe o no tiene acceso.");
+    await writeAudit(db, {
+      organizationId: actor.organizationId,
+      actorUserId: actor.userId,
+      action: "request.document.downloaded",
+      entityType: "RequestDocument",
+      entityId: document.id,
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+      newValues: { requestId: document.requestId, mimeType: document.mimeType, sizeBytes: document.sizeBytes },
+    });
+    return document;
+  });
 }
