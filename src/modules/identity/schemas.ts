@@ -106,6 +106,7 @@ export const customerCreateSchema = z.object({
   firstName: z.string().trim().min(2).max(100).optional().or(z.literal("")),
   lastName: z.string().trim().min(2).max(100).optional().or(z.literal("")),
   email: z.string().trim().email().max(160).optional().or(z.literal("")),
+  portalEmail: z.string().trim().email("Ingrese un correo válido para vincular el portal.").max(160).optional().or(z.literal("")),
   phone: z.string().trim().max(40).optional().or(z.literal("")),
   address: z.string().trim().max(240).optional().or(z.literal("")),
   economicActivity: z.string().trim().max(180).optional().or(z.literal("")),
