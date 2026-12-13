@@ -100,7 +100,11 @@ async function readLimitedMultipart(request: Request): Promise<FormData> {
   }
 
   const multipartBody = Buffer.concat(chunks, totalBytes);
-  return new Response(multipartBody, { headers: { "Content-Type": contentType } }).formData();
+  try {
+    return await new Response(multipartBody, { headers: { "Content-Type": contentType } }).formData();
+  } catch {
+    throw new AppError(400, "invalid_multipart", "El formulario de carga no tiene un formato válido.");
+  }
 }
 
 export async function currentActor(request: Request): Promise<SessionContext> {
