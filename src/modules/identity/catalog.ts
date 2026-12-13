@@ -39,6 +39,7 @@ export const PERMISSIONS: PermissionDefinition[] = [
   { code: "organization.requests.read", description: "Consultar solicitudes", realm: "ORGANIZATION" },
   { code: "organization.requests.create", description: "Crear solicitudes", realm: "ORGANIZATION" },
   { code: "organization.requests.update", description: "Gestionar solicitudes", realm: "ORGANIZATION" },
+  { code: "organization.requests.approve", description: "Registrar aprobación independiente de solicitudes", realm: "ORGANIZATION" },
   { code: "portal.dashboard.read", description: "Ver el inicio del portal", realm: "CLIENT" },
   { code: "portal.profile.read", description: "Ver el perfil propio", realm: "CLIENT" },
   { code: "portal.profile.update", description: "Actualizar el perfil propio", realm: "CLIENT" },
@@ -197,7 +198,7 @@ export const REALM_LABEL: Record<Realm, string> = {
 
 export function permissionFor(
   realm: Realm,
-  action: "users.read" | "users.create" | "users.update" | "roles.read" | "roles.update" | "branches.read" | "branches.manage" | "audit.read" | "profile.read" | "profile.update" | "organizations.read" | "organizations.create" | "organizations.update" | "sessions.revoke" | "financial_parameters.read" | "customers.read" | "customers.create" | "customers.update" | "requests.read" | "requests.create" | "requests.update" | "requests.respond" | "dashboard.read",
+  action: "users.read" | "users.create" | "users.update" | "roles.read" | "roles.update" | "branches.read" | "branches.manage" | "audit.read" | "profile.read" | "profile.update" | "organizations.read" | "organizations.create" | "organizations.update" | "sessions.revoke" | "financial_parameters.read" | "customers.read" | "customers.create" | "customers.update" | "requests.read" | "requests.create" | "requests.update" | "requests.approve" | "requests.respond" | "dashboard.read",
 ): string | null {
   if (realm === "CLIENT") {
     if (action === "profile.read") return "portal.profile.read";
