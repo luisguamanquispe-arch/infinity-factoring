@@ -1,0 +1,107 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { api } from "@/components/api";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
+type Customer = {
+  id: string; type: "NATURAL_PERSON" | "LEGAL_ENTITY"; identification: string;
+  legalName: string | null; firstName: string | null; lastName: string | null;
+  email: string | null; phone: string | null; createdAt: Date;
+};
+type Request = {
+  id: string; reference: string; subject: string; status: string; createdAt: Date;
+  customer: { id: string; identification: string; legalName: string | null; firstName: string | null; lastName: string | null };
+};
+
+export function CustomersPanel({ customers }: { customers: Customer[] }) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function create(formData: FormData) {
+    setBusy(true); setError(null);
+    try {
+      await api("/api/customers", "POST", {
+        type: formData.get("type"), identification: formData.get("identification"),
+        legalName: formData.get("legalName"), firstName: formData.get("firstName"),
+        lastName: formData.get("lastName"), email: formData.get("email"),
+        phone: formData.get("phone"), address: formData.get("address"),
+        economicActivity: formData.get("economicActivity"), notes: formData.get("notes"),
+      });
+      router.refresh();
+    } catch (e) { setError(e instanceof Error ? e.message : "No se pudo registrar el cliente."); }
+    finally { setBusy(false); }
+  }
+  return <div className="grid gap-6">
+    <form action={create} className="grid gap-3 rounded-xl bg-white p-4 ring-1 ring-[#d5dee6] md:grid-cols-2">
+      <h2 className="md:col-span-2 text-base font-semibold">Registrar cliente</h2>
+      <Field name="type" label="Tipo">
+        <select id="type" name="type" className="h-8 rounded-lg border px-2" defaultValue="NATURAL_PERSON">
+          <option value="NATURAL_PERSON">Persona natural</option><option value="LEGAL_ENTITY">Persona jurídica</option>
+        </select>
+      </Field>
+      <Field name="identification" label="Cédula / RUC" required />
+      <Field name="firstName" label="Nombres (persona natural)" />
+      <Field name="lastName" label="Apellidos (persona natural)" />
+      <Field name="legalName" label="Razón social (persona jurídica)" />
+      <Field name="email" label="Correo" type="email" />
+      <Field name="phone" label="Teléfono" />
+      <Field name="address" label="Dirección" />
+      <Field name="economicActivity" label="Actividad económica" />
+      <div className="md:col-span-2"><Label htmlFor="notes">Observaciones</Label><textarea id="notes" name="notes" className="mt-1 min-h-20 w-full rounded-lg border p-2 text-sm" /></div>
+      <div className="md:col-span-2"><Button type="submit" disabled={busy}>{busy ? "Guardando…" : "Guardar cliente"}</Button></div>
+    </form>
+    {error ? <p className="text-sm text-[#8e2f2f]">{error}</p> : null}
+    <div className="rounded-xl bg-white p-4 ring-1 ring-[#d5dee6]">
+      <h2 className="mb-3 font-semibold">Clientes registrados ({customers.length})</h2>
+      <Table><TableHeader><TableRow><TableHead>Identificación</TableHead><TableHead>Cliente</TableHead><TableHead>Tipo</TableHead><TableHead>Correo</TableHead><TableHead>Teléfono</TableHead></TableRow></TableHeader>
+        <TableBody>{customers.map(c => <TableRow key={c.id}><TableCell>{c.identification}</TableCell><TableCell>{c.type === "LEGAL_ENTITY" ? c.legalName : `${c.firstName} ${c.lastName}`}</TableCell><TableCell>{c.type === "LEGAL_ENTITY" ? "Jurídica" : "Natural"}</TableCell><TableCell>{c.email ?? "—"}</TableCell><TableCell>{c.phone ?? "—"}</TableCell></TableRow>)}</TableBody>
+      </Table>
+      {customers.length === 0 ? <p className="py-5 text-sm text-muted-foreground">Todavía no hay clientes registrados.</p> : null}
+    </div>
+  </div>;
+}
+
+export function RequestsPanel({ requests, customers, isClient }: { requests: Request[]; customers: { id: string; label: string }[]; isClient: boolean }) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function create(formData: FormData) {
+    setBusy(true); setError(null);
+    try {
+      await api("/api/requests", "POST", {
+        customerId: formData.get("customerId") || undefined,
+        subject: formData.get("subject"), description: formData.get("description"),
+      });
+      router.refresh();
+    } catch (e) { setError(e instanceof Error ? e.message : "No se pudo crear la solicitud."); }
+    finally { setBusy(false); }
+  }
+  const labels: Record<string, string> = { DRAFT: "Borrador", SUBMITTED: "Enviada", UNDER_REVIEW: "En revisión", OBSERVED: "Con observaciones", RESUBMITTED: "Reenviada", APPROVED: "Aprobada", REJECTED: "Rechazada" };
+  return <div className="grid gap-6">
+    <form action={create} className="grid gap-3 rounded-xl bg-white p-4 ring-1 ring-[#d5dee6]">
+      <h2 className="font-semibold">{isClient ? "Nueva solicitud de compra de cartera" : "Registrar solicitud"}</h2>
+      {!isClient ? <Field name="customerId" label="Cliente"><select id="customerId" name="customerId" required className="h-8 rounded-lg border px-2"><option value="">Seleccione cliente</option>{customers.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select></Field> : null}
+      <Field name="subject" label="Asunto / descripción breve" required />
+      <div><Label htmlFor="description">Detalle (opcional)</Label><textarea id="description" name="description" className="mt-1 min-h-20 w-full rounded-lg border p-2 text-sm" /></div>
+      <div><Button type="submit" disabled={busy || (!isClient && customers.length === 0)}>{busy ? "Guardando…" : isClient ? "Enviar solicitud" : "Crear borrador"}</Button></div>
+      {!isClient && customers.length === 0 ? <p className="text-sm text-muted-foreground">Primero registre un cliente para crear una solicitud.</p> : null}
+    </form>
+    {error ? <p className="text-sm text-[#8e2f2f]">{error}</p> : null}
+    <div className="rounded-xl bg-white p-4 ring-1 ring-[#d5dee6]">
+      <h2 className="mb-3 font-semibold">Solicitudes ({requests.length})</h2>
+      <Table><TableHeader><TableRow><TableHead>Referencia</TableHead><TableHead>Cliente</TableHead><TableHead>Solicitud</TableHead><TableHead>Estado</TableHead><TableHead>Fecha</TableHead></TableRow></TableHeader>
+        <TableBody>{requests.map(r => <TableRow key={r.id}><TableCell className="font-medium">{r.reference}</TableCell><TableCell>{r.customer.legalName ?? `${r.customer.firstName ?? ""} ${r.customer.lastName ?? ""}`}</TableCell><TableCell>{r.subject}</TableCell><TableCell>{labels[r.status] ?? r.status}</TableCell><TableCell>{new Date(r.createdAt).toLocaleDateString("es-EC")}</TableCell></TableRow>)}</TableBody>
+      </Table>
+      {requests.length === 0 ? <p className="py-5 text-sm text-muted-foreground">Todavía no hay solicitudes registradas.</p> : null}
+    </div>
+  </div>;
+}
+
+function Field({ name, label, type = "text", required = false, children }: { name: string; label: string; type?: string; required?: boolean; children?: React.ReactNode }) {
+  return <div className="grid gap-1"><Label htmlFor={name}>{label}</Label>{children ?? <Input id={name} name={name} type={type} required={required} />}</div>;
+}
