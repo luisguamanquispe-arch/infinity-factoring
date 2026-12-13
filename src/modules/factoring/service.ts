@@ -121,6 +121,12 @@ export async function listFactoringRequests(actor: SessionContext) {
           orderBy: { createdAt: "desc" },
           select: { id: true, originalName: true, mimeType: true, sizeBytes: true, createdAt: true },
         },
+        observations: {
+          orderBy: { createdAt: "asc" },
+          include: {
+            responses: { orderBy: { createdAt: "asc" }, select: { id: true, body: true, authorUserId: true, createdAt: true } },
+          },
+        },
       },
     }),
   );
@@ -267,5 +273,64 @@ export async function getRequestDocument(
       newValues: { requestId: document.requestId, mimeType: document.mimeType, sizeBytes: document.sizeBytes },
     });
     return document;
+  });
+}
+
+
+export async function createRequestObservation(
+  actor: SessionContext,
+  requestId: string,
+  body: string,
+  meta: { ipAddress: string | null; userAgent: string | null },
+) {
+  const organizationId = requireCompanyActor(actor);
+  requirePermission(actor, "requests.update");
+  return withRls(contextOf(actor), async (db) => {
+    const request = await db.factoringRequest.findFirst({
+      where: { id: requestId, organizationId },
+      select: { id: true, reference: true },
+    });
+    if (!request) throw new AppError(404, "request_not_found", "La solicitud no existe o no tiene acceso.");
+    const observation = await db.requestObservation.create({
+      data: { organizationId, requestId, authorUserId: actor.userId, body: body.trim() },
+      select: { id: true, body: true, createdAt: true },
+    });
+    await writeAudit(db, {
+      organizationId, actorUserId: actor.userId, action: "request.observation.created",
+      entityType: "RequestObservation", entityId: observation.id,
+      ipAddress: meta.ipAddress, userAgent: meta.userAgent,
+      newValues: { requestId, reference: request.reference },
+    });
+    return observation;
+  });
+}
+
+export async function respondToRequestObservation(
+  actor: SessionContext,
+  observationId: string,
+  body: string,
+  meta: { ipAddress: string | null; userAgent: string | null },
+) {
+  const organizationId = actor.organizationId;
+  if (!organizationId) throw new AppError(403, "forbidden", "La cuenta no pertenece a FLUJO FACTORING.");
+  if (actor.realm !== "CLIENT") throw new AppError(403, "forbidden", "Esta respuesta corresponde al cliente titular de la solicitud.");
+  requirePermission(actor, "requests.respond");
+  return withRls(contextOf(actor), async (db) => {
+    const observation = await db.requestObservation.findFirst({
+      where: { id: observationId, organizationId },
+      select: { id: true, requestId: true },
+    });
+    if (!observation) throw new AppError(404, "observation_not_found", "La observación no existe o no tiene acceso.");
+    const response = await db.requestObservationResponse.create({
+      data: { organizationId, observationId, authorUserId: actor.userId, body: body.trim() },
+      select: { id: true, body: true, createdAt: true },
+    });
+    await writeAudit(db, {
+      organizationId, actorUserId: actor.userId, action: "request.observation.responded",
+      entityType: "RequestObservationResponse", entityId: response.id,
+      ipAddress: meta.ipAddress, userAgent: meta.userAgent,
+      newValues: { observationId, requestId: observation.requestId },
+    });
+    return response;
   });
 }
