@@ -1,3 +1,5 @@
+export const runtime = "nodejs";
+
 import { requestDocumentsHandler } from "@/server/http/handlers";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
