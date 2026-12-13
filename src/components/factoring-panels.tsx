@@ -28,7 +28,7 @@ export function CustomersPanel({ customers }: { customers: Customer[] }) {
       await api("/api/customers", "POST", {
         type: formData.get("type"), identification: formData.get("identification"),
         legalName: formData.get("legalName"), firstName: formData.get("firstName"),
-        lastName: formData.get("lastName"), email: formData.get("email"),
+        lastName: formData.get("lastName"), email: formData.get("email"), portalEmail: formData.get("portalEmail"),
         phone: formData.get("phone"), address: formData.get("address"),
         economicActivity: formData.get("economicActivity"), notes: formData.get("notes"),
       });
@@ -48,7 +48,8 @@ export function CustomersPanel({ customers }: { customers: Customer[] }) {
       <Field name="firstName" label="Nombres (persona natural)" />
       <Field name="lastName" label="Apellidos (persona natural)" />
       <Field name="legalName" label="Razón social (persona jurídica)" />
-      <Field name="email" label="Correo" type="email" />
+      <Field name="email" label="Correo de contacto" type="email" />
+      <Field name="portalEmail" label="Correo de cuenta del portal (opcional)" type="email" />
       <Field name="phone" label="Teléfono" />
       <Field name="address" label="Dirección" />
       <Field name="economicActivity" label="Actividad económica" />
