@@ -12,7 +12,7 @@ Desarrollar una plataforma profesional denominada INFINITY FACTORING para la emp
 
 El sistema permitirá administrar la compra de cartera, negociación de documentos de valor, descuentos financieros, costos operativos, desembolsos, cobranzas y control de rentabilidad.
 
-El producto deberá tener arquitectura escalable, seguridad empresarial y diseño moderno.
+El producto deberá tener arquitectura escalable, seguridad empresarial y diseño moderno. Se construye exclusivamente para FLUJO FACTORING S.A.; no es un producto SaaS ni multiempresa.
 
 El proyecto contempla dos interfaces:
 
@@ -52,27 +52,20 @@ No crear botones decorativos sin funcionalidad.
 
 No utilizar información ficticia como si fuera información real de operaciones.
 
-## 3. ARQUITECTURA MULTIUSUARIO
+## 3. ARQUITECTURA DE UNA SOLA EMPRESA Y MÚLTIPLES USUARIOS
 
-El sistema inicial corresponde a FLUJO FACTORING S.A., pero debe quedar preparado para comercialización SaaS a otras empresas.
+INFINITY FACTORING es de uso exclusivo de FLUJO FACTORING S.A. No se desarrollará comercialización SaaS, alta de tenants ni administración de empresas externas.
 
 Implementar:
 
-- Organizaciones (tenants).
-- Usuarios.
-- Roles.
-- Permisos.
-- Sucursales.
-- Configuraciones independientes.
-- Parámetros financieros por organización.
-- Aislamiento de información.
+- Una única organización operativa: FLUJO FACTORING S.A. El modelo técnico Organization se conserva como representación de esta empresa, no como soporte multiempresa.
+- Sucursales de FLUJO FACTORING S.A. mediante Branch cuando la empresa las requiera.
+- Usuarios internos, roles y permisos.
+- Clientes externos personas naturales y jurídicas; no son tenants ni organizaciones propietarias.
+- Separación de solicitudes, expedientes y archivos por cliente.
 - Auditoría de operaciones.
 
-El administrador principal de la plataforma podrá gestionar organizaciones SaaS.
-
-Los usuarios de FLUJO FACTORING S.A. solamente podrán acceder a los datos autorizados de su empresa.
-
-Implementar protección de tenant en todos los endpoints y operaciones de base de datos.
+La autorización se aplica por usuario y por expediente/cliente. Un cliente externo solo puede consultar su propia información. Los usuarios internos acceden según sus permisos y funciones. Se conserva RLS como defensa adicional.
 
 ## 4. MÓDULOS DEL SISTEMA
 
@@ -395,7 +388,7 @@ Implementar:
 - Autenticación segura.
 - Contraseñas con hash robusto.
 - Autorización por roles.
-- Control multiempresa.
+- Control de acceso por usuario, cliente y expediente dentro de una única empresa.
 - Validación de archivos.
 - Almacenamiento privado.
 - URLs firmadas.
@@ -432,7 +425,7 @@ Usar una identidad visual moderna, sobria y empresarial.
 
 Diseñar entidades para:
 
-- Tenants.
+- Organization (registro único de FLUJO FACTORING S.A.).
 - Users.
 - Roles.
 - Permissions.
@@ -531,3 +524,12 @@ El sistema debe respetar las políticas comerciales, formatos de negociación, d
 
 Comenzar siempre inspeccionando el repositorio y entregar un informe de diagnóstico antes de implementar cambios.
 
+
+
+## 11. ALCANCE OPERATIVO VIGENTE — PRIMERA ENTREGA
+
+La primera entrega funcional comprende clientes (personas naturales y jurídicas), solicitudes, expedientes digitales, archivos privados, revisión documental, observaciones/subsanación, doble aprobación independiente, auditoría y seguimiento interno/portal de cliente.
+
+Quedan fuera de esta primera entrega: cotizador, tasas y fórmulas financieras, compra definitiva de cartera, contratos, desembolsos, tesorería, cobranzas, pagos y contabilidad. No se inventarán condiciones financieras ni requisitos documentales que FLUJO FACTORING no haya definido.
+
+La doble aprobación debe registrar dos decisiones independientes de usuarios distintos. No se permite autoaprobación. Los perfiles/cargos exactos y la política documental se configurarán conforme a las instrucciones institucionales, sin presumir valores predeterminados.
