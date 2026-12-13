@@ -10,6 +10,9 @@ export default async function RequestsPage() {
   const session = await getRequestSession();
   if (!session) return null;
   const isClient = session.realm === "CLIENT";
+  const canUpload = isClient
+    ? session.permissions.includes("portal.requests.create")
+    : session.permissions.includes("organization.requests.create");
   const loaded = await orDenied(async () => {
     const requests = await listFactoringRequests(session);
     const customers = isClient ? [] : await listCustomers(session);
@@ -23,6 +26,7 @@ export default async function RequestsPage() {
       requests={loaded.value.requests}
       customers={loaded.value.customers.map(c => ({ id: c.id, label: c.type === "LEGAL_ENTITY" ? `${c.identification} · ${c.legalName}` : `${c.identification} · ${c.firstName} ${c.lastName}` }))}
       isClient={isClient}
+      canUpload={canUpload}
     /></div>
   </section>;
 }
