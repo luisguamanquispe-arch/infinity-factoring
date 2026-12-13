@@ -16,7 +16,8 @@
     "db:migrate": "dotenv -e .env.migrate -- prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "db:setup": "docker compose up -d --wait && dotenv -e .env.migrate -- prisma migrate deploy && tsx prisma/seed.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:unit": "vitest run --config vitest.unit.config.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
