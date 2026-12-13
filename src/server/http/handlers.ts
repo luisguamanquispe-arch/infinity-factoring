@@ -59,6 +59,50 @@ function parse<T>(schema: z.ZodType<T>, data: unknown): T {
   return result.data;
 }
 
+const MAX_MULTIPART_BYTES = 11 * 1024 * 1024;
+
+async function readLimitedMultipart(request: Request): Promise<FormData> {
+  const contentType = request.headers.get("content-type") ?? "";
+  if (!/^multipart\\/form-data\\s*;/i.test(contentType)) {
+    throw new AppError(415, "content_type", "El contenido debe ser multipart/form-data.");
+  }
+  const declaredLength = request.headers.get("content-length");
+  if (declaredLength !== null) {
+    if (!/^\\d+$/.test(declaredLength)) {
+      throw new AppError(400, "invalid_content_length", "El tamaño de la solicitud no es válido.");
+    }
+    const declaredBytes = Number(declaredLength);
+    if (!Number.isSafeInteger(declaredBytes) || declaredBytes < 0) {
+      throw new AppError(400, "invalid_content_length", "El tamaño de la solicitud no es válido.");
+    }
+    if (declaredBytes > MAX_MULTIPART_BYTES) {
+      throw new AppError(413, "request_too_large", "La solicitud supera el tamaño máximo permitido para adjuntar un archivo.");
+    }
+  }
+
+  if (!request.body) throw new AppError(400, "file_required", "Seleccione un archivo para adjuntar.");
+  const reader = request.body.getReader();
+  const chunks: Buffer[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_MULTIPART_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        throw new AppError(413, "request_too_large", "La solicitud supera el tamaño máximo permitido para adjuntar un archivo.");
+      }
+      chunks.push(Buffer.from(value));
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const multipartBody = Buffer.concat(chunks, totalBytes);
+  return new Response(multipartBody, { headers: { "Content-Type": contentType } }).formData();
+}
+
 export async function currentActor(request: Request): Promise<SessionContext> {
   const token = readCookie(request, SESSION_COOKIE);
   if (!token) throw new AppError(401, "unauthenticated", "Debe iniciar sesión.");
@@ -245,24 +289,8 @@ export function requestDocumentsHandler(request: Request, requestId: string) {
   return handle(request, async () => {
     const actor = await currentActor(request);
     if (request.method !== "POST") throw new AppError(405, "method_not_allowed", "Método no permitido.");
-    // Este endpoint usa formData(), que materializa el multipart antes de validar el archivo.
-    // Exigir longitud declarada evita procesar cuerpos sin límite conocido en memoria.
-    const contentLength = request.headers.get("content-length");
-    if (contentLength === null) {
-      throw new AppError(411, "content_length_required", "La carga del archivo debe incluir un tamaño de solicitud verificable.");
-    }
-    if (!/^\\d+$/.test(contentLength)) {
-      throw new AppError(400, "invalid_content_length", "El tamaño de la solicitud no es válido.");
-    }
-    const declaredBytes = Number(contentLength);
-    if (!Number.isSafeInteger(declaredBytes) || declaredBytes < 0) {
-      throw new AppError(400, "invalid_content_length", "El tamaño de la solicitud no es válido.");
-    }
-    // Incluye margen para cabeceras y delimitadores multipart sobre el archivo de hasta 10 MB.
-    if (declaredBytes > 11 * 1024 * 1024) {
-      throw new AppError(413, "request_too_large", "La solicitud supera el tamaño máximo permitido para adjuntar un archivo.");
-    }
-    const form = await request.formData();
+    // Lee el cuerpo multipart con límite real, incluso si no viene Content-Length.
+    const form = await readLimitedMultipart(request);
     const file = form.get("file");
     if (!(file instanceof File)) throw new AppError(400, "file_required", "Seleccione un archivo para adjuntar.");
     const document = await createRequestDocument(actor, requestId, file, requestMeta(request));
