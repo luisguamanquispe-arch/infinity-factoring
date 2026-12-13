@@ -44,7 +44,8 @@ export const PERMISSIONS: PermissionDefinition[] = [
   { code: "portal.profile.update", description: "Actualizar el perfil propio", realm: "CLIENT" },
   { code: "portal.sessions.revoke", description: "Revocar las sesiones propias", realm: "CLIENT" },
   { code: "portal.requests.read", description: "Consultar las solicitudes propias", realm: "CLIENT" },
-  { code: "portal.requests.create", description: "Crear solicitudes propias", realm: "CLIENT" },
+  { code: "portal.requests.create", description: "Crear solicitudes propias y adjuntar documentos", realm: "CLIENT" },
+  { code: "portal.requests.respond", description: "Responder observaciones de solicitudes propias", realm: "CLIENT" },
 ];
 
 const platformCodes = PERMISSIONS.filter((item) => item.realm === "PLATFORM").map((item) => item.code);
@@ -196,7 +197,7 @@ export const REALM_LABEL: Record<Realm, string> = {
 
 export function permissionFor(
   realm: Realm,
-  action: "users.read" | "users.create" | "users.update" | "roles.read" | "roles.update" | "branches.read" | "branches.manage" | "audit.read" | "profile.read" | "profile.update" | "organizations.read" | "organizations.create" | "organizations.update" | "sessions.revoke" | "financial_parameters.read" | "customers.read" | "customers.create" | "customers.update" | "requests.read" | "requests.create" | "requests.update" | "dashboard.read",
+  action: "users.read" | "users.create" | "users.update" | "roles.read" | "roles.update" | "branches.read" | "branches.manage" | "audit.read" | "profile.read" | "profile.update" | "organizations.read" | "organizations.create" | "organizations.update" | "sessions.revoke" | "financial_parameters.read" | "customers.read" | "customers.create" | "customers.update" | "requests.read" | "requests.create" | "requests.update" | "requests.respond" | "dashboard.read",
 ): string | null {
   if (realm === "CLIENT") {
     if (action === "profile.read") return "portal.profile.read";
@@ -205,6 +206,7 @@ export function permissionFor(
     if (action === "dashboard.read") return "portal.dashboard.read";
     if (action === "requests.read") return "portal.requests.read";
     if (action === "requests.create") return "portal.requests.create";
+    if (action === "requests.respond") return "portal.requests.respond";
     return null;
   }
   const prefix = realm === "PLATFORM" ? "platform" : "organization";
