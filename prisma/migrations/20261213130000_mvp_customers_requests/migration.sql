@@ -69,14 +69,6 @@ CREATE POLICY customer_insert ON "Customer" FOR INSERT WITH CHECK (
   current_setting('app.realm', true) = 'ORGANIZATION'
   AND "organizationId" = nullif(current_setting('app.organization_id', true), '')
 );
-CREATE POLICY customer_update ON "Customer" FOR UPDATE USING (
-  current_setting('app.realm', true) = 'ORGANIZATION'
-  AND "organizationId" = nullif(current_setting('app.organization_id', true), '')
-) WITH CHECK (
-  current_setting('app.realm', true) = 'ORGANIZATION'
-  AND "organizationId" = nullif(current_setting('app.organization_id', true), '')
-);
-
 CREATE POLICY factoring_request_select ON "FactoringRequest" FOR SELECT USING (
   (current_setting('app.realm', true) = 'ORGANIZATION'
    AND "organizationId" = nullif(current_setting('app.organization_id', true), ''))
@@ -93,6 +85,11 @@ CREATE POLICY factoring_request_insert ON "FactoringRequest" FOR INSERT WITH CHE
   (
     current_setting('app.realm', true) = 'ORGANIZATION'
     AND "organizationId" = nullif(current_setting('app.organization_id', true), '')
+    AND EXISTS (
+      SELECT 1 FROM "Customer" c
+      WHERE c.id = "FactoringRequest"."customerId"
+        AND c."organizationId" = "FactoringRequest"."organizationId"
+    )
   )
   OR
   (
@@ -108,16 +105,8 @@ CREATE POLICY factoring_request_insert ON "FactoringRequest" FOR INSERT WITH CHE
     )
   )
 );
-CREATE POLICY factoring_request_update ON "FactoringRequest" FOR UPDATE USING (
-  current_setting('app.realm', true) = 'ORGANIZATION'
-  AND "organizationId" = nullif(current_setting('app.organization_id', true), '')
-) WITH CHECK (
-  current_setting('app.realm', true) = 'ORGANIZATION'
-  AND "organizationId" = nullif(current_setting('app.organization_id', true), '')
-);
-
-GRANT SELECT, INSERT, UPDATE ON "Customer" TO infinity_app;
-GRANT SELECT, INSERT, UPDATE ON "FactoringRequest" TO infinity_app;
+GRANT SELECT, INSERT ON "Customer" TO infinity_app;
+GRANT SELECT, INSERT ON "FactoringRequest" TO infinity_app;
 
 -- Acciones de auditoría específicas del MVP, manteniendo la validación de actor y empresa.
 CREATE OR REPLACE FUNCTION app_write_audit(
