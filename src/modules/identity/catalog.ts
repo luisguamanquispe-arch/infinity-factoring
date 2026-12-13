@@ -33,10 +33,18 @@ export const PERMISSIONS: PermissionDefinition[] = [
   { code: "organization.profile.read", description: "Ver el perfil propio", realm: "ORGANIZATION" },
   { code: "organization.profile.update", description: "Actualizar el perfil propio", realm: "ORGANIZATION" },
   { code: "organization.financial_parameters.read", description: "Consultar si existen parámetros financieros", realm: "ORGANIZATION" },
+  { code: "organization.customers.read", description: "Consultar clientes de FLUJO FACTORING", realm: "ORGANIZATION" },
+  { code: "organization.customers.create", description: "Registrar clientes", realm: "ORGANIZATION" },
+  { code: "organization.customers.update", description: "Actualizar clientes", realm: "ORGANIZATION" },
+  { code: "organization.requests.read", description: "Consultar solicitudes", realm: "ORGANIZATION" },
+  { code: "organization.requests.create", description: "Crear solicitudes", realm: "ORGANIZATION" },
+  { code: "organization.requests.update", description: "Gestionar solicitudes", realm: "ORGANIZATION" },
   { code: "portal.dashboard.read", description: "Ver el inicio del portal", realm: "CLIENT" },
   { code: "portal.profile.read", description: "Ver el perfil propio", realm: "CLIENT" },
   { code: "portal.profile.update", description: "Actualizar el perfil propio", realm: "CLIENT" },
   { code: "portal.sessions.revoke", description: "Revocar las sesiones propias", realm: "CLIENT" },
+  { code: "portal.requests.read", description: "Consultar las solicitudes propias", realm: "CLIENT" },
+  { code: "portal.requests.create", description: "Crear solicitudes propias", realm: "CLIENT" },
 ];
 
 const platformCodes = PERMISSIONS.filter((item) => item.realm === "PLATFORM").map((item) => item.code);
@@ -80,6 +88,12 @@ export const ORGANIZATION_ROLES: RoleTemplate[] = [
       "organization.profile.read",
       "organization.profile.update",
       "organization.financial_parameters.read",
+      "organization.customers.read",
+      "organization.customers.create",
+      "organization.customers.update",
+      "organization.requests.read",
+      "organization.requests.create",
+      "organization.requests.update",
     ],
   },
   {
@@ -93,6 +107,12 @@ export const ORGANIZATION_ROLES: RoleTemplate[] = [
       "organization.profile.read",
       "organization.profile.update",
       "organization.financial_parameters.read",
+      "organization.customers.read",
+      "organization.customers.create",
+      "organization.customers.update",
+      "organization.requests.read",
+      "organization.requests.create",
+      "organization.requests.update",
     ],
   },
   {
@@ -104,6 +124,10 @@ export const ORGANIZATION_ROLES: RoleTemplate[] = [
       "organization.branches.read",
       "organization.profile.read",
       "organization.profile.update",
+      "organization.customers.read",
+      "organization.customers.create",
+      "organization.requests.read",
+      "organization.requests.create",
     ],
   },
   {
@@ -158,7 +182,7 @@ export const ORGANIZATION_ROLES: RoleTemplate[] = [
   {
     code: "CLIENTE",
     name: "Cliente",
-    description: "Accede solo a su perfil en el portal. No aprueba compras de cartera.",
+    description: "Accede a su perfil y gestiona únicamente sus propias solicitudes. No aprueba compras de cartera.",
     realm: "CLIENT",
     permissions: portalCodes,
   },
@@ -179,11 +203,16 @@ export function permissionFor(
     if (action === "profile.update") return "portal.profile.update";
     if (action === "sessions.revoke") return "portal.sessions.revoke";
     if (action === "dashboard.read") return "portal.dashboard.read";
+    if (action === "requests.read") return "portal.requests.read";
+    if (action === "requests.create") return "portal.requests.create";
     return null;
   }
   const prefix = realm === "PLATFORM" ? "platform" : "organization";
   if (action === "dashboard.read") return null;
   if (action.startsWith("organizations.") && realm !== "PLATFORM") return null;
   if (action === "financial_parameters.read" && realm !== "ORGANIZATION") return null;
+  if (action.startsWith("customers.") || action.startsWith("requests.")) {
+    if (realm !== "ORGANIZATION") return null;
+  }
   return `${prefix}.${action}`;
 }
