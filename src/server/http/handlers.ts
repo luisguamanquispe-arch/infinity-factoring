@@ -258,7 +258,9 @@ export function documentDownloadHandler(request: Request, documentId: string) {
     if (request.method !== "GET") throw new AppError(405, "method_not_allowed", "Método no permitido.");
     const document = await getRequestDocument(actor, documentId, requestMeta(request));
     const bytes = await readPrivateUpload(document.storageKey);
-    return new Response(bytes, {
+    const body = new Uint8Array(bytes.byteLength);
+    body.set(bytes);
+    return new Response(body, {
       headers: {
         "Content-Type": document.mimeType,
         "Content-Length": String(bytes.byteLength),
