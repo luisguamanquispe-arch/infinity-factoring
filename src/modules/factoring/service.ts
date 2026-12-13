@@ -377,8 +377,8 @@ export async function approveFactoringRequest(
       organizationId, actorUserId: actor.userId, action: "request.approved",
       entityType: "RequestApproval", entityId: approval.id,
       ipAddress: meta.ipAddress, userAgent: meta.userAgent,
-      newValues: { requestId, approvalNumber, approvalCount, finalApprovalReached: approvalCount === 2 },
+      newValues: { requestId, approvalNumber, approvalCount, finalApprovalReached: approvalCount === 2, requestStatus: updatedRequest?.status ?? locked[0].status },
     });
-    return { approval, approvalCount, requiredApprovals: 2, finalApprovalReached: approvalCount === 2 };
+    return { approval, approvalCount, requiredApprovals: 2, finalApprovalReached: approvalCount === 2, requestStatus: updatedRequest?.status ?? locked[0].status };
   });
 }
