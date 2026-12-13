@@ -245,17 +245,22 @@ export function requestDocumentsHandler(request: Request, requestId: string) {
   return handle(request, async () => {
     const actor = await currentActor(request);
     if (request.method !== "POST") throw new AppError(405, "method_not_allowed", "Método no permitido.");
-    // Rechaza temprano cargas declaradas excesivas antes de materializar el multipart en memoria.
-    // El límite del archivo individual (10 MB) se vuelve a comprobar en savePrivateUpload.
+    // Este endpoint usa formData(), que materializa el multipart antes de validar el archivo.
+    // Exigir longitud declarada evita procesar cuerpos sin límite conocido en memoria.
     const contentLength = request.headers.get("content-length");
-    if (contentLength !== null) {
-      const declaredBytes = Number(contentLength);
-      if (!Number.isSafeInteger(declaredBytes) || declaredBytes < 0) {
-        throw new AppError(400, "invalid_content_length", "El tamaño de la solicitud no es válido.");
-      }
-      if (declaredBytes > 11 * 1024 * 1024) {
-        throw new AppError(413, "request_too_large", "La solicitud supera el tamaño máximo permitido para adjuntar un archivo.");
-      }
+    if (contentLength === null) {
+      throw new AppError(411, "content_length_required", "La carga del archivo debe incluir un tamaño de solicitud verificable.");
+    }
+    if (!/^\\d+$/.test(contentLength)) {
+      throw new AppError(400, "invalid_content_length", "El tamaño de la solicitud no es válido.");
+    }
+    const declaredBytes = Number(contentLength);
+    if (!Number.isSafeInteger(declaredBytes) || declaredBytes < 0) {
+      throw new AppError(400, "invalid_content_length", "El tamaño de la solicitud no es válido.");
+    }
+    // Incluye margen para cabeceras y delimitadores multipart sobre el archivo de hasta 10 MB.
+    if (declaredBytes > 11 * 1024 * 1024) {
+      throw new AppError(413, "request_too_large", "La solicitud supera el tamaño máximo permitido para adjuntar un archivo.");
     }
     const form = await request.formData();
     const file = form.get("file");
