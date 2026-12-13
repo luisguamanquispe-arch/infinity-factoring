@@ -39,7 +39,8 @@ export async function savePrivateUpload(file: File) {
   const root = storageRoot();
   await mkdir(root, { recursive: true, mode: 0o700 });
   await writeFile(filePath(storageKey), bytes, { flag: "wx", mode: 0o600 });
-  const originalName = path.basename(file.name).replace(/[^\p{L}\p{N}._-]+/gu, "_").slice(0, 120) || `documento${type.extension}`;
+  const baseName = path.parse(path.basename(file.name)).name.replace(/[^\p{L}\p{N}._-]+/gu, "_").slice(0, 100) || "documento";
+  const originalName = `${baseName}${type.extension}`;
   return {
     storageKey,
     originalName,
