@@ -196,7 +196,7 @@ export const REALM_LABEL: Record<Realm, string> = {
 
 export function permissionFor(
   realm: Realm,
-  action: "users.read" | "users.create" | "users.update" | "roles.read" | "roles.update" | "branches.read" | "branches.manage" | "audit.read" | "profile.read" | "profile.update" | "organizations.read" | "organizations.create" | "organizations.update" | "sessions.revoke" | "financial_parameters.read" | "dashboard.read",
+  action: "users.read" | "users.create" | "users.update" | "roles.read" | "roles.update" | "branches.read" | "branches.manage" | "audit.read" | "profile.read" | "profile.update" | "organizations.read" | "organizations.create" | "organizations.update" | "sessions.revoke" | "financial_parameters.read" | "customers.read" | "customers.create" | "customers.update" | "requests.read" | "requests.create" | "requests.update" | "dashboard.read",
 ): string | null {
   if (realm === "CLIENT") {
     if (action === "profile.read") return "portal.profile.read";
