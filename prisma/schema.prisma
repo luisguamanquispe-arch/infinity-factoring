@@ -300,4 +300,24 @@ model FactoringRequest {
 
   @@index([organizationId, status, createdAt])
   @@index([customerId, createdAt])
+  documents      RequestDocument[]
+}
+
+/// Metadatos de archivos privados asociados a una solicitud.
+model RequestDocument {
+  id               String          @id @default(cuid())
+  organizationId   String
+  requestId        String
+  request          FactoringRequest @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  uploadedByUserId String
+  uploadedBy       User            @relation(fields: [uploadedByUserId], references: [id], onDelete: Restrict)
+  originalName     String
+  storageKey       String          @unique
+  mimeType         String
+  sizeBytes        Int
+  sha256           String
+  createdAt        DateTime        @default(now())
+
+  @@index([organizationId, requestId, createdAt])
+  @@index([uploadedByUserId])
 }
