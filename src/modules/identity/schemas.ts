@@ -125,3 +125,8 @@ export const requestCreateSchema = z.object({
   subject: z.string().trim().min(4).max(180),
   description: z.string().trim().max(4000).optional().or(z.literal("")),
 });
+
+
+export const requestObservationSchema = z.object({
+  body: z.string().trim().min(1, "Escriba la observación.").max(4000),
+});
