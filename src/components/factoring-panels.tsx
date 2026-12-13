@@ -17,6 +17,7 @@ type Request = {
   id: string; reference: string; subject: string; status: string; createdAt: Date;
   customer: { id: string; identification: string; legalName: string | null; firstName: string | null; lastName: string | null };
   documents: { id: string; originalName: string; mimeType: string; sizeBytes: number; createdAt: Date }[];
+  observations: { id: string; body: string; createdAt: Date; authorUserId: string; responses: { id: string; body: string; createdAt: Date; authorUserId: string }[] }[];
 };
 
 export function CustomersPanel({ customers }: { customers: Customer[] }) {
@@ -68,11 +69,12 @@ export function CustomersPanel({ customers }: { customers: Customer[] }) {
   </div>;
 }
 
-export function RequestsPanel({ requests, customers, isClient, canUpload }: { requests: Request[]; customers: { id: string; label: string }[]; isClient: boolean; canUpload: boolean }) {
+export function RequestsPanel({ requests, customers, isClient, canUpload, canObserve, canRespond }: { requests: Request[]; customers: { id: string; label: string }[]; isClient: boolean; canUpload: boolean; canObserve: boolean; canRespond: boolean }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const [savingThreadId, setSavingThreadId] = useState<string | null>(null);
   async function create(formData: FormData) {
     setBusy(true); setError(null);
     try {
@@ -105,6 +107,14 @@ export function RequestsPanel({ requests, customers, isClient, canUpload }: { re
       setUploadingId(null);
     }
   }
+  async function postThread(url: string, formData: FormData, threadId: string, fallback: string) {
+    const body = String(formData.get("body") ?? "");
+    if (!body.trim()) { setError("Escriba el contenido antes de enviar."); return; }
+    setSavingThreadId(threadId); setError(null);
+    try { await api(url, "POST", { body }); router.refresh(); }
+    catch (e) { setError(e instanceof Error ? e.message : fallback); }
+    finally { setSavingThreadId(null); }
+  }
   const labels: Record<string, string> = { DRAFT: "Borrador", SUBMITTED: "Enviada", UNDER_REVIEW: "En revisión", OBSERVED: "Con observaciones", RESUBMITTED: "Reenviada", APPROVED: "Aprobada", REJECTED: "Rechazada" };
   return <div className="grid gap-6">
     <form action={create} className="grid gap-3 rounded-xl bg-white p-4 ring-1 ring-[#d5dee6]">
@@ -124,7 +134,27 @@ export function RequestsPanel({ requests, customers, isClient, canUpload }: { re
           <input name="file" type="file" accept="application/pdf,image/jpeg,image/png" required className="max-w-48 text-xs" />
           <Button type="submit" size="sm" variant="outline" disabled={uploadingId === r.id}>{uploadingId === r.id ? "Adjuntando…" : "Adjuntar"}</Button>
         </form> : null}
-        {r.documents.length ? <ul className="grid gap-1">{r.documents.map(doc => <li key={doc.id} className="text-xs"><a className="text-blue-700 underline" href={`/api/documents/${doc.id}`}>{doc.originalName}</a><span className="ml-1 text-muted-foreground">({(doc.sizeBytes / 1024).toFixed(0)} KB)</span></li>)}</ul> : <span className="text-xs text-muted-foreground">Sin documentos adjuntos.</span>}
+        {r.documents.length ? <ul className="grid gap-1">{r.documents.map(doc => <li key={doc.id} className="text-xs"><a className="text-blue-700 underline" href={"/api/documents/" + doc.id}>{doc.originalName}</a><span className="ml-1 text-muted-foreground">({(doc.sizeBytes / 1024).toFixed(0)} KB)</span></li>)}</ul> : <span className="text-xs text-muted-foreground">Sin documentos adjuntos.</span>}
+        <div className="mt-3 border-t pt-3">
+          <p className="mb-2 text-xs font-semibold">Observaciones y respuestas ({r.observations.length})</p>
+          {r.observations.map(observation => <div key={observation.id} className="mb-3 rounded-lg bg-slate-50 p-2 text-xs">
+            <p className="font-semibold">Observación · {new Date(observation.createdAt).toLocaleString("es-EC")}</p>
+            <p className="my-1 whitespace-pre-wrap">{observation.body}</p>
+            {observation.responses.map(response => <div key={response.id} className="ml-3 mt-2 border-l-2 border-slate-300 pl-2">
+              <p className="font-semibold">Respuesta · {new Date(response.createdAt).toLocaleString("es-EC")}</p>
+              <p className="whitespace-pre-wrap">{response.body}</p>
+            </div>)}
+            {canRespond ? <form action={(fd) => postThread("/api/observations/" + observation.id + "/responses", fd, observation.id, "No se pudo enviar la respuesta.")} className="mt-2 grid gap-1">
+              <textarea name="body" maxLength={4000} required placeholder="Escriba la respuesta a esta observación" className="min-h-16 rounded-md border bg-white p-2" />
+              <Button type="submit" size="sm" variant="outline" disabled={savingThreadId === observation.id}>{savingThreadId === observation.id ? "Enviando…" : "Responder"}</Button>
+            </form> : null}
+          </div>)}
+          {canObserve ? <form action={(fd) => postThread("/api/requests/" + r.id + "/observations", fd, r.id, "No se pudo registrar la observación.")} className="mt-2 grid gap-1">
+            <textarea name="body" maxLength={4000} required placeholder="Registrar observación para el cliente" className="min-h-16 rounded-md border p-2 text-xs" />
+            <Button type="submit" size="sm" variant="outline" disabled={savingThreadId === r.id}>{savingThreadId === r.id ? "Guardando…" : "Registrar observación"}</Button>
+          </form> : null}
+          {r.observations.length === 0 && !canObserve ? <span className="text-xs text-muted-foreground">Sin observaciones registradas.</span> : null}
+        </div>
       </div></TableCell></TableRow>)}</TableBody>
       </Table>
       {requests.length === 0 ? <p className="py-5 text-sm text-muted-foreground">Todavía no hay solicitudes registradas.</p> : null}
