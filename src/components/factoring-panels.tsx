@@ -68,7 +68,7 @@ export function CustomersPanel({ customers }: { customers: Customer[] }) {
   </div>;
 }
 
-export function RequestsPanel({ requests, customers, isClient }: { requests: Request[]; customers: { id: string; label: string }[]; isClient: boolean }) {
+export function RequestsPanel({ requests, customers, isClient, canUpload }: { requests: Request[]; customers: { id: string; label: string }[]; isClient: boolean; canUpload: boolean }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -120,10 +120,10 @@ export function RequestsPanel({ requests, customers, isClient }: { requests: Req
       <h2 className="mb-3 font-semibold">Solicitudes ({requests.length})</h2>
       <Table><TableHeader><TableRow><TableHead>Referencia</TableHead><TableHead>Cliente</TableHead><TableHead>Solicitud</TableHead><TableHead>Estado</TableHead><TableHead>Fecha</TableHead><TableHead>Expediente digital</TableHead></TableRow></TableHeader>
         <TableBody>{requests.map(r => <TableRow key={r.id}><TableCell className="font-medium">{r.reference}</TableCell><TableCell>{r.customer.legalName ?? `${r.customer.firstName ?? ""} ${r.customer.lastName ?? ""}`}</TableCell><TableCell>{r.subject}</TableCell><TableCell>{labels[r.status] ?? r.status}</TableCell><TableCell>{new Date(r.createdAt).toLocaleDateString("es-EC")}</TableCell><TableCell><div className="grid min-w-52 gap-2">
-        <form action={(formData) => uploadDocument(r.id, formData)} className="flex flex-wrap items-center gap-2">
+        {canUpload ? <form action={(formData) => uploadDocument(r.id, formData)} className="flex flex-wrap items-center gap-2">
           <input name="file" type="file" accept="application/pdf,image/jpeg,image/png" required className="max-w-48 text-xs" />
           <Button type="submit" size="sm" variant="outline" disabled={uploadingId === r.id}>{uploadingId === r.id ? "Adjuntando…" : "Adjuntar"}</Button>
-        </form>
+        </form> : null}
         {r.documents.length ? <ul className="grid gap-1">{r.documents.map(doc => <li key={doc.id} className="text-xs"><a className="text-blue-700 underline" href={`/api/documents/${doc.id}`}>{doc.originalName}</a><span className="ml-1 text-muted-foreground">({(doc.sizeBytes / 1024).toFixed(0)} KB)</span></li>)}</ul> : <span className="text-xs text-muted-foreground">Sin documentos adjuntos.</span>}
       </div></TableCell></TableRow>)}</TableBody>
       </Table>
