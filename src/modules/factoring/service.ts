@@ -25,7 +25,7 @@ function requireCompanyActor(actor: SessionContext): string {
 
 function rethrow(error: unknown): never {
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-    throw new AppError(409, "conflict", "Ya existe un cliente con esos datos o la cuenta del portal ya está vinculada.");
+    throw new AppError(409, "conflict", "Ya existe un registro con esos datos.");
   }
   throw error instanceof Error ? error : new Error("Error de base de datos");
 }
@@ -202,17 +202,18 @@ export async function createRequestDocument(
       });
       if (!request) throw new AppError(404, "request_not_found", "La solicitud no existe o no tiene acceso.");
 
-      stored = await savePrivateUpload(file);
+      const upload = await savePrivateUpload(file);
+      stored = upload;
       const document = await db.requestDocument.create({
         data: {
           organizationId: actor.organizationId!,
           requestId,
           uploadedByUserId: actor.userId,
-          originalName: stored.originalName,
-          storageKey: stored.storageKey,
-          mimeType: stored.mimeType,
-          sizeBytes: stored.sizeBytes,
-          sha256: stored.sha256,
+          originalName: upload.originalName,
+          storageKey: upload.storageKey,
+          mimeType: upload.mimeType,
+          sizeBytes: upload.sizeBytes,
+          sha256: upload.sha256,
         },
         select: { id: true, originalName: true, mimeType: true, sizeBytes: true, createdAt: true },
       });
