@@ -50,7 +50,7 @@ export const PERMISSIONS: PermissionDefinition[] = [
 ];
 
 const platformCodes = PERMISSIONS.filter((item) => item.realm === "PLATFORM").map((item) => item.code);
-const organizationCodes = PERMISSIONS.filter((item) => item.realm === "ORGANIZATION").map((item) => item.code);
+const organizationCodes = PERMISSIONS.filter((item) => item.realm === "ORGANIZATION" && item.code !== "organization.requests.approve").map((item) => item.code);
 const portalCodes = PERMISSIONS.filter((item) => item.realm === "CLIENT").map((item) => item.code);
 
 export type RoleTemplate = {
