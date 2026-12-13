@@ -11,6 +11,7 @@ CREATE TABLE "RequestDocument" (
   "sha256" TEXT NOT NULL,
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "RequestDocument_pkey" PRIMARY KEY ("id"),
+  CONSTRAINT "RequestDocument_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "RequestDocument_requestId_fkey" FOREIGN KEY ("requestId") REFERENCES "FactoringRequest"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "RequestDocument_uploadedByUserId_fkey" FOREIGN KEY ("uploadedByUserId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "RequestDocument_sizeBytes_check" CHECK ("sizeBytes" > 0 AND "sizeBytes" <= 10485760)
