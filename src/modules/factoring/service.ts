@@ -127,7 +127,8 @@ export async function listFactoringRequests(actor: SessionContext) {
             responses: { orderBy: { createdAt: "asc" }, select: { id: true, body: true, authorUserId: true, createdAt: true } },
           },
         },
-        approvals: {
+        // La identidad de los aprobadores es información interna; no se consulta ni serializa en el portal del cliente.
+        approvals: actor.realm === "CLIENT" ? false : {
           orderBy: { approvalNumber: "asc" },
           include: { approver: { select: { id: true, fullName: true } } },
         },
