@@ -18,7 +18,7 @@ type Request = {
   customer: { id: string; type: "NATURAL_PERSON" | "LEGAL_ENTITY"; identification: string; legalName: string | null; firstName: string | null; lastName: string | null };
   documents: { id: string; originalName: string; mimeType: string; sizeBytes: number; createdAt: Date }[];
   observations: { id: string; body: string; createdAt: Date; responses: { id: string; body: string; createdAt: Date }[] }[];
-  approvals: { id: string; approvalNumber: number; approverUserId: string; createdAt: Date; approver: { id: string; fullName: string } }[];
+  approvals: { id: string; approvalNumber: number; approverUserId: string; createdAt: Date; approver?: { id: string; fullName: string } }[];
 };
 
 export function CustomersPanel({ customers }: { customers: Customer[] }) {
@@ -145,7 +145,7 @@ export function RequestsPanel({ requests, customers, isClient, canUpload, canObs
         {r.documents.length ? <ul className="grid gap-1">{r.documents.map(doc => <li key={doc.id} className="text-xs"><a className="text-blue-700 underline" href={"/api/documents/" + doc.id}>{doc.originalName}</a><span className="ml-1 text-muted-foreground">({(doc.sizeBytes / 1024).toFixed(0)} KB)</span></li>)}</ul> : <span className="text-xs text-muted-foreground">Sin documentos adjuntos.</span>}
         {!isClient ? <div className="mt-3 border-t pt-3">
           <p className="mb-2 text-xs font-semibold">Aprobaciones independientes ({r.approvals.length}/2)</p>
-          {r.approvals.map(approval => <p key={approval.id} className="text-xs">Aprobación {approval.approvalNumber}: {approval.approver.fullName} · {new Date(approval.createdAt).toLocaleString("es-EC")}</p>)}
+          {r.approvals.map(approval => <p key={approval.id} className="text-xs">Aprobación {approval.approvalNumber}: {approval.approver?.fullName ?? "Aprobador interno"} · {new Date(approval.createdAt).toLocaleString("es-EC")}</p>)}
           {r.approvals.length === 2 ? <p className="mt-1 text-xs font-semibold text-emerald-700">Doble aprobación completada</p> : <p className="text-xs text-muted-foreground">Pendiente de {2-r.approvals.length} aprobación(es) independiente(s).</p>}
           {canApprove && r.approvals.length < 2 && !r.approvals.some(a => a.approverUserId === currentUserId) ? <Button type="button" size="sm" variant="outline" className="mt-2" disabled={approvingId === r.id} onClick={() => approve(r.id)}>{approvingId === r.id ? "Registrando…" : "Aprobar solicitud"}</Button> : null}
           {r.approvals.some(a => a.approverUserId === currentUserId) ? <p className="mt-1 text-xs text-muted-foreground">Ya registró su aprobación en esta solicitud.</p> : null}
