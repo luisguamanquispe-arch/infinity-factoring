@@ -29,7 +29,7 @@ import {
 import type { SessionContext } from "@/modules/identity/types";
 import { createUser, getUser, listAssignablePermissions, listRoles, listUsers, updateOwnProfile, updateRolePermissions, updateUser } from "@/modules/identity/user-service";
 import { createBranch, listBranches, listOrganizations, updateBranch, updateOrganization } from "@/modules/organization/service";
-import { createCustomer, createFactoringRequest, createRequestDocument, createRequestObservation, respondToRequestObservation, getRequestDocument, listCustomers, listFactoringRequests } from "@/modules/factoring/service";
+import { createCustomer, createFactoringRequest, createRequestDocument, createRequestObservation, respondToRequestObservation, approveFactoringRequest, getRequestDocument, listCustomers, listFactoringRequests } from "@/modules/factoring/service";
 import { readPrivateUpload } from "@/modules/factoring/private-storage";
 import { clearSessionCookie, readCookie, SESSION_COOKIE, sessionCookie } from "@/server/auth/cookies";
 import { AppError, toErrorResponse } from "@/server/http/errors";
@@ -291,5 +291,15 @@ export function observationResponsesHandler(request: Request, observationId: str
     const body = parse(requestObservationSchema, await readJson(request));
     const response = await respondToRequestObservation(actor, observationId, body.body, requestMeta(request));
     return json({ response }, 201);
+  });
+}
+
+
+export function requestApprovalHandler(request: Request, requestId: string) {
+  return handle(request, async () => {
+    const actor = await currentActor(request);
+    if (request.method !== "POST") throw new AppError(405, "method_not_allowed", "Método no permitido.");
+    const result = await approveFactoringRequest(actor, requestId, requestMeta(request));
+    return json(result, 201);
   });
 }
