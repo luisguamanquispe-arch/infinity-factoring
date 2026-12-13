@@ -98,3 +98,29 @@ export function emptyToNull(value: string | null | undefined): string | null {
   const trimmed = value?.trim() ?? "";
   return trimmed.length > 0 ? trimmed : null;
 }
+
+export const customerCreateSchema = z.object({
+  type: z.enum(["NATURAL_PERSON", "LEGAL_ENTITY"]),
+  identification: z.string().trim().min(5, "Ingrese una identificación válida.").max(20),
+  legalName: z.string().trim().min(2).max(180).optional().or(z.literal("")),
+  firstName: z.string().trim().min(2).max(100).optional().or(z.literal("")),
+  lastName: z.string().trim().min(2).max(100).optional().or(z.literal("")),
+  email: z.string().trim().email().max(160).optional().or(z.literal("")),
+  phone: z.string().trim().max(40).optional().or(z.literal("")),
+  address: z.string().trim().max(240).optional().or(z.literal("")),
+  economicActivity: z.string().trim().max(180).optional().or(z.literal("")),
+  notes: z.string().trim().max(2000).optional().or(z.literal("")),
+}).superRefine((value, ctx) => {
+  if (value.type === "NATURAL_PERSON" && (!value.firstName || !value.lastName || value.legalName)) {
+    ctx.addIssue({ code: "custom", message: "Persona natural: ingrese nombres y apellidos, sin razón social." });
+  }
+  if (value.type === "LEGAL_ENTITY" && (!value.legalName || value.firstName || value.lastName)) {
+    ctx.addIssue({ code: "custom", message: "Persona jurídica: ingrese la razón social, sin nombres personales." });
+  }
+});
+
+export const requestCreateSchema = z.object({
+  customerId: z.string().min(1).optional(),
+  subject: z.string().trim().min(4).max(180),
+  description: z.string().trim().max(4000).optional().or(z.literal("")),
+});
