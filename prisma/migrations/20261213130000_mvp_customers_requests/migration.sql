@@ -68,6 +68,15 @@ CREATE POLICY customer_select ON "Customer" FOR SELECT USING (
 CREATE POLICY customer_insert ON "Customer" FOR INSERT WITH CHECK (
   current_setting('app.realm', true) = 'ORGANIZATION'
   AND "organizationId" = nullif(current_setting('app.organization_id', true), '')
+  AND (
+    "userId" IS NULL
+    OR EXISTS (
+      SELECT 1 FROM "User" u
+      WHERE u.id = "Customer"."userId"
+        AND u.realm = 'CLIENT'
+        AND u."organizationId" = "Customer"."organizationId"
+    )
+  )
 );
 CREATE POLICY factoring_request_select ON "FactoringRequest" FOR SELECT USING (
   (current_setting('app.realm', true) = 'ORGANIZATION'
