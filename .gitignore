@@ -43,6 +43,7 @@ docker/local.env
 
 # docker local data
 /docker/data
+/.data
 
 # vercel
 .vercel
