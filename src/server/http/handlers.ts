@@ -18,7 +18,6 @@ import {
   requestCreateSchema,
   forgotSchema,
   loginSchema,
-  organizationSchema,
   organizationUpdateSchema,
   profileSchema,
   resetSchema,
@@ -28,7 +27,7 @@ import {
 } from "@/modules/identity/schemas";
 import type { SessionContext } from "@/modules/identity/types";
 import { createUser, getUser, listAssignablePermissions, listRoles, listUsers, updateOwnProfile, updateRolePermissions, updateUser } from "@/modules/identity/user-service";
-import { createBranch, createOrganization, listBranches, listOrganizations, updateBranch, updateOrganization } from "@/modules/organization/service";
+import { createBranch, listBranches, listOrganizations, updateBranch, updateOrganization } from "@/modules/organization/service";
 import { createCustomer, createFactoringRequest, listCustomers, listFactoringRequests } from "@/modules/factoring/service";
 import { clearSessionCookie, readCookie, SESSION_COOKIE, sessionCookie } from "@/server/auth/cookies";
 import { AppError, toErrorResponse } from "@/server/http/errors";
