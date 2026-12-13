@@ -15,7 +15,7 @@ import {
   branchUpdateSchema,
   changePasswordSchema,
   customerCreateSchema,
-  requestCreateSchema,
+  requestCreateSchema,\n  requestObservationSchema,
   forgotSchema,
   loginSchema,
   organizationUpdateSchema,
@@ -28,7 +28,7 @@ import {
 import type { SessionContext } from "@/modules/identity/types";
 import { createUser, getUser, listAssignablePermissions, listRoles, listUsers, updateOwnProfile, updateRolePermissions, updateUser } from "@/modules/identity/user-service";
 import { createBranch, listBranches, listOrganizations, updateBranch, updateOrganization } from "@/modules/organization/service";
-import { createCustomer, createFactoringRequest, createRequestDocument, getRequestDocument, listCustomers, listFactoringRequests } from "@/modules/factoring/service";
+import { createCustomer, createFactoringRequest, createRequestDocument, createRequestObservation, respondToRequestObservation, getRequestDocument, listCustomers, listFactoringRequests } from "@/modules/factoring/service";
 import { readPrivateUpload } from "@/modules/factoring/private-storage";
 import { clearSessionCookie, readCookie, SESSION_COOKIE, sessionCookie } from "@/server/auth/cookies";
 import { AppError, toErrorResponse } from "@/server/http/errors";
@@ -269,5 +269,26 @@ export function documentDownloadHandler(request: Request, documentId: string) {
         "X-Content-Type-Options": "nosniff",
       },
     });
+  });
+}
+
+
+export function requestObservationsHandler(request: Request, requestId: string) {
+  return handle(request, async () => {
+    const actor = await currentActor(request);
+    if (request.method !== "POST") throw new AppError(405, "method_not_allowed", "Método no permitido.");
+    const body = parse(requestObservationSchema, await readJson(request));
+    const observation = await createRequestObservation(actor, requestId, body.body, requestMeta(request));
+    return json({ observation }, 201);
+  });
+}
+
+export function observationResponsesHandler(request: Request, observationId: string) {
+  return handle(request, async () => {
+    const actor = await currentActor(request);
+    if (request.method !== "POST") throw new AppError(405, "method_not_allowed", "Método no permitido.");
+    const body = parse(requestObservationSchema, await readJson(request));
+    const response = await respondToRequestObservation(actor, observationId, body.body, requestMeta(request));
+    return json({ response }, 201);
   });
 }
