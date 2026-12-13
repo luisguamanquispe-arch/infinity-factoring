@@ -131,7 +131,8 @@ export async function createFactoringRequest(
   input: { customerId?: string; subject: string; description?: string },
   meta: { ipAddress: string | null; userAgent: string | null },
 ) {
-  if (!actor.organizationId) throw new AppError(403, "forbidden", "La cuenta no pertenece a FLUJO FACTORING.");
+  const organizationId = organizationId;
+  if (!organizationId) throw new AppError(403, "forbidden", "La cuenta no pertenece a FLUJO FACTORING.");
   const isClient = actor.realm === "CLIENT";
   if (!isClient && !input.customerId) {
     throw new AppError(400, "customer_required", "Seleccione un cliente para registrar la solicitud.");
@@ -144,8 +145,8 @@ export async function createFactoringRequest(
   try {
     return await withRls(contextOf(actor), async (db) => {
       const customer = isClient
-        ? await db.customer.findFirst({ where: { userId: actor.userId, organizationId: actor.organizationId } })
-        : await db.customer.findFirst({ where: { id: input.customerId, organizationId: actor.organizationId } });
+        ? await db.customer.findFirst({ where: { userId: actor.userId, organizationId: organizationId } })
+        : await db.customer.findFirst({ where: { id: input.customerId, organizationId: organizationId } });
       if (!customer) {
         throw new AppError(400, "customer_required", isClient
           ? "Su usuario todavía no está vinculado a un registro de cliente. Contacte a FLUJO FACTORING."
@@ -153,7 +154,7 @@ export async function createFactoringRequest(
       }
       const request = await db.factoringRequest.create({
         data: {
-          organizationId: actor.organizationId,
+          organizationId: organizationId,
           customerId: customer.id,
           createdByUserId: actor.userId,
           reference: `SOL-${new Date().getFullYear()}-${randomUUID().slice(0, 8).toUpperCase()}`,
@@ -167,7 +168,7 @@ export async function createFactoringRequest(
         },
       });
       await writeAudit(db, {
-        organizationId: actor.organizationId, actorUserId: actor.userId,
+        organizationId: organizationId, actorUserId: actor.userId,
         action: "request.created", entityType: "FactoringRequest", entityId: request.id,
         ipAddress: meta.ipAddress, userAgent: meta.userAgent,
         newValues: { reference: request.reference, customerId: customer.id, status: request.status },
@@ -186,27 +187,28 @@ export async function createRequestDocument(
   file: File,
   meta: { ipAddress: string | null; userAgent: string | null },
 ) {
-  if (!actor.organizationId) throw new AppError(403, "forbidden", "La cuenta no pertenece a FLUJO FACTORING.");
+  const organizationId = organizationId;
+  if (!organizationId) throw new AppError(403, "forbidden", "La cuenta no pertenece a FLUJO FACTORING.");
   if (actor.realm === "CLIENT") requirePermission(actor, "requests.create");
   else {
     requireCompanyActor(actor);
     requirePermission(actor, "requests.create");
   }
 
-  let stored: Awaited<ReturnType<typeof savePrivateUpload>> | null = null;
+  const cleanup: { storageKey?: string } = {};
   try {
     const result = await withRls(contextOf(actor), async (db) => {
       const request = await db.factoringRequest.findFirst({
-        where: { id: requestId, organizationId: actor.organizationId },
+        where: { id: requestId, organizationId: organizationId },
         select: { id: true, reference: true },
       });
       if (!request) throw new AppError(404, "request_not_found", "La solicitud no existe o no tiene acceso.");
 
       const upload = await savePrivateUpload(file);
-      stored = upload;
+      cleanup.storageKey = upload.storageKey;
       const document = await db.requestDocument.create({
         data: {
-          organizationId: actor.organizationId!,
+          organizationId: organizationId,
           requestId,
           uploadedByUserId: actor.userId,
           originalName: upload.originalName,
@@ -218,7 +220,7 @@ export async function createRequestDocument(
         select: { id: true, originalName: true, mimeType: true, sizeBytes: true, createdAt: true },
       });
       await writeAudit(db, {
-        organizationId: actor.organizationId,
+        organizationId: organizationId,
         actorUserId: actor.userId,
         action: "request.document.uploaded",
         entityType: "RequestDocument",
@@ -231,7 +233,7 @@ export async function createRequestDocument(
     });
     return result;
   } catch (error) {
-    if (stored) await deletePrivateUpload(stored.storageKey);
+    if (cleanup.storageKey) await deletePrivateUpload(cleanup.storageKey);
     rethrow(error);
   }
 }
@@ -241,7 +243,8 @@ export async function getRequestDocument(
   documentId: string,
   meta: { ipAddress: string | null; userAgent: string | null },
 ) {
-  if (!actor.organizationId) throw new AppError(403, "forbidden", "La cuenta no pertenece a FLUJO FACTORING.");
+  const organizationId = organizationId;
+  if (!organizationId) throw new AppError(403, "forbidden", "La cuenta no pertenece a FLUJO FACTORING.");
   if (actor.realm === "CLIENT") requirePermission(actor, "requests.read");
   else {
     requireCompanyActor(actor);
@@ -249,12 +252,12 @@ export async function getRequestDocument(
   }
   return withRls(contextOf(actor), async (db) => {
     const document = await db.requestDocument.findFirst({
-      where: { id: documentId, organizationId: actor.organizationId },
+      where: { id: documentId, organizationId: organizationId },
       select: { id: true, requestId: true, originalName: true, storageKey: true, mimeType: true, sizeBytes: true, sha256: true },
     });
     if (!document) throw new AppError(404, "document_not_found", "El documento no existe o no tiene acceso.");
     await writeAudit(db, {
-      organizationId: actor.organizationId,
+      organizationId: organizationId,
       actorUserId: actor.userId,
       action: "request.document.downloaded",
       entityType: "RequestDocument",
