@@ -74,6 +74,7 @@ model Organization {
   requestDocuments       RequestDocument[]
   requestObservations    RequestObservation[]
   observationResponses  RequestObservationResponse[]
+  requestApprovals      RequestApproval[]
 }
 
 model Branch {
@@ -119,6 +120,7 @@ model User {
   uploadedDocuments RequestDocument[]
   authoredObservations RequestObservation[]
   observationResponses RequestObservationResponse[]
+  requestApprovals RequestApproval[]
 
   @@index([organizationId])
   @@index([realm])
@@ -305,6 +307,7 @@ model FactoringRequest {
 
   documents      RequestDocument[]
   observations   RequestObservation[]
+  approvals      RequestApproval[]
 
   @@index([organizationId, status, createdAt])
   @@index([customerId, createdAt])
@@ -362,4 +365,23 @@ model RequestObservationResponse {
 
   @@index([organizationId, observationId, createdAt])
   @@index([authorUserId])
+}
+
+
+/// Aprobación favorable individual. Dos usuarios distintos completan la aprobación.
+model RequestApproval {
+  id               String          @id @default(cuid())
+  organizationId   String
+  organization     Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  requestId        String
+  request          FactoringRequest @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  approverUserId   String
+  approver         User            @relation(fields: [approverUserId], references: [id], onDelete: Restrict)
+  approvalNumber   Int
+  createdAt        DateTime        @default(now())
+
+  @@unique([requestId, approverUserId])
+  @@unique([requestId, approvalNumber])
+  @@index([organizationId, requestId, createdAt])
+  @@index([approverUserId])
 }
