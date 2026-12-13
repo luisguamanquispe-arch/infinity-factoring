@@ -131,7 +131,7 @@ export async function createFactoringRequest(
   input: { customerId?: string; subject: string; description?: string },
   meta: { ipAddress: string | null; userAgent: string | null },
 ) {
-  const organizationId = organizationId;
+  const organizationId = actor.organizationId;
   if (!organizationId) throw new AppError(403, "forbidden", "La cuenta no pertenece a FLUJO FACTORING.");
   const isClient = actor.realm === "CLIENT";
   if (!isClient && !input.customerId) {
@@ -187,7 +187,7 @@ export async function createRequestDocument(
   file: File,
   meta: { ipAddress: string | null; userAgent: string | null },
 ) {
-  const organizationId = organizationId;
+  const organizationId = actor.organizationId;
   if (!organizationId) throw new AppError(403, "forbidden", "La cuenta no pertenece a FLUJO FACTORING.");
   if (actor.realm === "CLIENT") requirePermission(actor, "requests.create");
   else {
@@ -243,7 +243,7 @@ export async function getRequestDocument(
   documentId: string,
   meta: { ipAddress: string | null; userAgent: string | null },
 ) {
-  const organizationId = organizationId;
+  const organizationId = actor.organizationId;
   if (!organizationId) throw new AppError(403, "forbidden", "La cuenta no pertenece a FLUJO FACTORING.");
   if (actor.realm === "CLIENT") requirePermission(actor, "requests.read");
   else {
