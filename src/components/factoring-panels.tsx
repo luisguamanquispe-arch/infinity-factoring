@@ -18,6 +18,7 @@ type Request = {
   customer: { id: string; identification: string; legalName: string | null; firstName: string | null; lastName: string | null };
   documents: { id: string; originalName: string; mimeType: string; sizeBytes: number; createdAt: Date }[];
   observations: { id: string; body: string; createdAt: Date; authorUserId: string; responses: { id: string; body: string; createdAt: Date; authorUserId: string }[] }[];
+  approvals: { id: string; approvalNumber: number; approverUserId: string; createdAt: Date; approver: { id: string; fullName: string } }[];
 };
 
 export function CustomersPanel({ customers }: { customers: Customer[] }) {
@@ -69,12 +70,13 @@ export function CustomersPanel({ customers }: { customers: Customer[] }) {
   </div>;
 }
 
-export function RequestsPanel({ requests, customers, isClient, canUpload, canObserve, canRespond }: { requests: Request[]; customers: { id: string; label: string }[]; isClient: boolean; canUpload: boolean; canObserve: boolean; canRespond: boolean }) {
+export function RequestsPanel({ requests, customers, isClient, canUpload, canObserve, canRespond, canApprove, currentUserId }: { requests: Request[]; customers: { id: string; label: string }[]; isClient: boolean; canUpload: boolean; canObserve: boolean; canRespond: boolean; canApprove: boolean; currentUserId: string }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [uploadingId, setUploadingId] = useState<string | null>(null);
   const [savingThreadId, setSavingThreadId] = useState<string | null>(null);
+  const [approvingId, setApprovingId] = useState<string | null>(null);
   async function create(formData: FormData) {
     setBusy(true); setError(null);
     try {
@@ -115,6 +117,12 @@ export function RequestsPanel({ requests, customers, isClient, canUpload, canObs
     catch (e) { setError(e instanceof Error ? e.message : fallback); }
     finally { setSavingThreadId(null); }
   }
+  async function approve(requestId: string) {
+    setApprovingId(requestId); setError(null);
+    try { await api("/api/requests/" + requestId + "/approvals", "POST", {}); router.refresh(); }
+    catch (e) { setError(e instanceof Error ? e.message : "No se pudo registrar la aprobación."); }
+    finally { setApprovingId(null); }
+  }
   const labels: Record<string, string> = { DRAFT: "Borrador", SUBMITTED: "Enviada", UNDER_REVIEW: "En revisión", OBSERVED: "Con observaciones", RESUBMITTED: "Reenviada", APPROVED: "Aprobada", REJECTED: "Rechazada" };
   return <div className="grid gap-6">
     <form action={create} className="grid gap-3 rounded-xl bg-white p-4 ring-1 ring-[#d5dee6]">
@@ -135,6 +143,13 @@ export function RequestsPanel({ requests, customers, isClient, canUpload, canObs
           <Button type="submit" size="sm" variant="outline" disabled={uploadingId === r.id}>{uploadingId === r.id ? "Adjuntando…" : "Adjuntar"}</Button>
         </form> : null}
         {r.documents.length ? <ul className="grid gap-1">{r.documents.map(doc => <li key={doc.id} className="text-xs"><a className="text-blue-700 underline" href={"/api/documents/" + doc.id}>{doc.originalName}</a><span className="ml-1 text-muted-foreground">({(doc.sizeBytes / 1024).toFixed(0)} KB)</span></li>)}</ul> : <span className="text-xs text-muted-foreground">Sin documentos adjuntos.</span>}
+        <div className="mt-3 border-t pt-3">
+          <p className="mb-2 text-xs font-semibold">Aprobaciones independientes ({r.approvals.length}/2)</p>
+          {r.approvals.map(approval => <p key={approval.id} className="text-xs">Aprobación {approval.approvalNumber}: {approval.approver.fullName} · {new Date(approval.createdAt).toLocaleString("es-EC")}</p>)}
+          {r.approvals.length === 2 ? <p className="mt-1 text-xs font-semibold text-emerald-700">Doble aprobación completada</p> : <p className="text-xs text-muted-foreground">Pendiente de {2-r.approvals.length} aprobación(es) independiente(s).</p>}
+          {canApprove && r.approvals.length < 2 && !r.approvals.some(a => a.approverUserId === currentUserId) ? <Button type="button" size="sm" variant="outline" className="mt-2" disabled={approvingId === r.id} onClick={() => approve(r.id)}>{approvingId === r.id ? "Registrando…" : "Aprobar solicitud"}</Button> : null}
+          {r.approvals.some(a => a.approverUserId === currentUserId) ? <p className="mt-1 text-xs text-muted-foreground">Ya registró su aprobación en esta solicitud.</p> : null}
+        </div>
         <div className="mt-3 border-t pt-3">
           <p className="mb-2 text-xs font-semibold">Observaciones y respuestas ({r.observations.length})</p>
           {r.observations.map(observation => <div key={observation.id} className="mb-3 rounded-lg bg-slate-50 p-2 text-xs">
