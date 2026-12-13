@@ -4,7 +4,8 @@ loadEnv({ path: ".env.migrate" });
 loadEnv({ path: ".env.seed" });
 import { hashPassword } from "../src/server/auth/password";
 import { createAdminPrisma } from "../src/server/db/admin-client";
-import { ensurePermissions, ensurePlatformRole, provisionOrganization } from "../src/modules/organization/provision";
+import { ensurePermissions, ensurePlatformRole, provisionOrganization, replaceRolePermissions } from "../src/modules/organization/provision";
+import { ORGANIZATION_ROLES } from "../src/modules/identity/catalog";
 
 process.env.INFINITY_ALLOW_ADMIN_DB = "1";
 
@@ -27,6 +28,10 @@ async function main() {
         representativeName: "Marco Basantes",
         isDevelopmentBootstrap: true,
       });
+  for (const template of ORGANIZATION_ROLES) {
+    const roleId = organization.roleIds[template.code];
+    if (roleId) await replaceRolePermissions(db, roleId, template.permissions);
+  }
   const branch = await db.branch.findFirst({ where: { organizationId: organization.organizationId, code: "MATRIZ" } });
   await upsertUser(db, {
     email: required("SEED_PLATFORM_EMAIL"),
