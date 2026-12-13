@@ -113,6 +113,7 @@ model User {
   parameterVersions FinancialParameterVersion[]
   customerProfile  Customer?
   createdRequests  FactoringRequest[]
+  uploadedDocuments RequestDocument[]
 
   @@index([organizationId])
   @@index([realm])
