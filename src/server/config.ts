@@ -9,6 +9,7 @@ const envSchema = z.object({
   PASSWORD_RESET_SECONDS: z.coerce.number().int().positive().default(1200),
   PASSWORD_RESET_DELIVERY: z.enum(["none", "log"]).default("none"),
   TRUST_PROXY: z.enum(["true", "false"]).default("false"),
+  FILE_STORAGE_PATH: z.string().min(1).default(".data/private-files"),
 });
 
 export type AppConfig = z.infer<typeof envSchema>;
