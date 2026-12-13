@@ -24,7 +24,7 @@ function requireCompanyActor(actor: SessionContext): string {
 
 function rethrow(error: unknown): never {
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-    throw new AppError(409, "conflict", "Ya existe un cliente con esa identificación.");
+    throw new AppError(409, "conflict", "Ya existe un cliente con esos datos o la cuenta del portal ya está vinculada.");
   }
   throw error instanceof Error ? error : new Error("Error de base de datos");
 }
@@ -65,7 +65,7 @@ export async function createCustomer(
   try {
     return await withRls(contextOf(actor), async (db) => {
       const portalUser = input.portalEmail
-        ? await db.user.findFirst({ where: { email: input.portalEmail.trim().toLowerCase(), realm: "CLIENT", organizationId } })
+        ? await db.user.findFirst({ where: { email: input.portalEmail.trim().toLowerCase(), realm: "CLIENT", organizationId, status: "ACTIVE" } })
         : null;
       if (input.portalEmail && !portalUser) {
         throw new AppError(400, "portal_user_not_found", "No existe una cuenta activa del portal con ese correo dentro de FLUJO FACTORING.");
