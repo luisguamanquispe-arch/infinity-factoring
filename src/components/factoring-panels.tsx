@@ -16,12 +16,14 @@ type Customer = {
 type Request = {
   id: string; reference: string; subject: string; status: string; createdAt: Date;
   customer: { id: string; identification: string; legalName: string | null; firstName: string | null; lastName: string | null };
+  documents: { id: string; originalName: string; mimeType: string; sizeBytes: number; createdAt: Date }[];
 };
 
 export function CustomersPanel({ customers }: { customers: Customer[] }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [uploadingId, setUploadingId] = useState<string | null>(null);
   async function create(formData: FormData) {
     setBusy(true); setError(null);
     try {
@@ -82,6 +84,27 @@ export function RequestsPanel({ requests, customers, isClient }: { requests: Req
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo crear la solicitud."); }
     finally { setBusy(false); }
   }
+  async function uploadDocument(requestId: string, formData: FormData) {
+    const file = formData.get("file");
+    if (!(file instanceof File) || file.size === 0) {
+      setError("Seleccione un archivo antes de adjuntar.");
+      return;
+    }
+    setUploadingId(requestId);
+    setError(null);
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      const response = await fetch(`/api/requests/${requestId}/documents`, { method: "POST", body });
+      const data = await response.json().catch(() => ({})) as { error?: { message?: string } };
+      if (!response.ok) throw new Error(data.error?.message ?? "No se pudo adjuntar el documento.");
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo adjuntar el documento.");
+    } finally {
+      setUploadingId(null);
+    }
+  }
   const labels: Record<string, string> = { DRAFT: "Borrador", SUBMITTED: "Enviada", UNDER_REVIEW: "En revisión", OBSERVED: "Con observaciones", RESUBMITTED: "Reenviada", APPROVED: "Aprobada", REJECTED: "Rechazada" };
   return <div className="grid gap-6">
     <form action={create} className="grid gap-3 rounded-xl bg-white p-4 ring-1 ring-[#d5dee6]">
@@ -95,8 +118,14 @@ export function RequestsPanel({ requests, customers, isClient }: { requests: Req
     {error ? <p className="text-sm text-[#8e2f2f]">{error}</p> : null}
     <div className="rounded-xl bg-white p-4 ring-1 ring-[#d5dee6]">
       <h2 className="mb-3 font-semibold">Solicitudes ({requests.length})</h2>
-      <Table><TableHeader><TableRow><TableHead>Referencia</TableHead><TableHead>Cliente</TableHead><TableHead>Solicitud</TableHead><TableHead>Estado</TableHead><TableHead>Fecha</TableHead></TableRow></TableHeader>
-        <TableBody>{requests.map(r => <TableRow key={r.id}><TableCell className="font-medium">{r.reference}</TableCell><TableCell>{r.customer.legalName ?? `${r.customer.firstName ?? ""} ${r.customer.lastName ?? ""}`}</TableCell><TableCell>{r.subject}</TableCell><TableCell>{labels[r.status] ?? r.status}</TableCell><TableCell>{new Date(r.createdAt).toLocaleDateString("es-EC")}</TableCell></TableRow>)}</TableBody>
+      <Table><TableHeader><TableRow><TableHead>Referencia</TableHead><TableHead>Cliente</TableHead><TableHead>Solicitud</TableHead><TableHead>Estado</TableHead><TableHead>Fecha</TableHead><TableHead>Expediente digital</TableHead></TableRow></TableHeader>
+        <TableBody>{requests.map(r => <TableRow key={r.id}><TableCell className="font-medium">{r.reference}</TableCell><TableCell>{r.customer.legalName ?? `${r.customer.firstName ?? ""} ${r.customer.lastName ?? ""}`}</TableCell><TableCell>{r.subject}</TableCell><TableCell>{labels[r.status] ?? r.status}</TableCell><TableCell>{new Date(r.createdAt).toLocaleDateString("es-EC")}</TableCell><TableCell><div className="grid min-w-52 gap-2">
+        <form action={(formData) => uploadDocument(r.id, formData)} className="flex flex-wrap items-center gap-2">
+          <input name="file" type="file" accept="application/pdf,image/jpeg,image/png" required className="max-w-48 text-xs" />
+          <Button type="submit" size="sm" variant="outline" disabled={uploadingId === r.id}>{uploadingId === r.id ? "Adjuntando…" : "Adjuntar"}</Button>
+        </form>
+        {r.documents.length ? <ul className="grid gap-1">{r.documents.map(doc => <li key={doc.id} className="text-xs"><a className="text-blue-700 underline" href={`/api/documents/${doc.id}`}>{doc.originalName}</a><span className="ml-1 text-muted-foreground">({(doc.sizeBytes / 1024).toFixed(0)} KB)</span></li>)}</ul> : <span className="text-xs text-muted-foreground">Sin documentos adjuntos.</span>}
+      </div></TableCell></TableRow>)}</TableBody>
       </Table>
       {requests.length === 0 ? <p className="py-5 text-sm text-muted-foreground">Todavía no hay solicitudes registradas.</p> : null}
     </div>
