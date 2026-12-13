@@ -52,6 +52,7 @@ export async function createCustomer(
     firstName?: string;
     lastName?: string;
     email?: string;
+    portalEmail?: string;
     phone?: string;
     address?: string;
     economicActivity?: string;
@@ -63,9 +64,20 @@ export async function createCustomer(
   requirePermission(actor, "customers.create");
   try {
     return await withRls(contextOf(actor), async (db) => {
+      const portalUser = input.portalEmail
+        ? await db.user.findFirst({ where: { email: input.portalEmail.trim().toLowerCase(), realm: "CLIENT", organizationId } })
+        : null;
+      if (input.portalEmail && !portalUser) {
+        throw new AppError(400, "portal_user_not_found", "No existe una cuenta activa del portal con ese correo dentro de FLUJO FACTORING.");
+      }
+      if (portalUser) {
+        const linked = await db.customer.findFirst({ where: { userId: portalUser.id } });
+        if (linked) throw new AppError(409, "portal_user_linked", "La cuenta del portal ya está vinculada a otro cliente.");
+      }
       const customer = await db.customer.create({
         data: {
           organizationId,
+          userId: portalUser?.id ?? null,
           type: input.type,
           identification: input.identification.trim(),
           legalName: input.type === "LEGAL_ENTITY" ? input.legalName?.trim() : null,
