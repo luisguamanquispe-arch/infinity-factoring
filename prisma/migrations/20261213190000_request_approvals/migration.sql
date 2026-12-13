@@ -36,6 +36,28 @@ CREATE POLICY request_approval_insert ON "RequestApproval" FOR INSERT WITH CHECK
 );
 GRANT SELECT, INSERT ON "RequestApproval" TO infinity_app;
 
+-- La única actualización habilitada sobre solicitudes es el paso a APPROVED,
+-- y RLS exige que existan dos aprobadores distintos.
+CREATE POLICY factoring_request_dual_approval_update ON "FactoringRequest"
+FOR UPDATE
+USING (
+  current_setting('app.realm', true) = 'ORGANIZATION'
+  AND "organizationId" = nullif(current_setting('app.organization_id', true), '')
+  AND "status" <> 'APPROVED'
+)
+WITH CHECK (
+  current_setting('app.realm', true) = 'ORGANIZATION'
+  AND "organizationId" = nullif(current_setting('app.organization_id', true), '')
+  AND "status" = 'APPROVED'
+  AND (
+    SELECT count(DISTINCT a."approverUserId")
+    FROM "RequestApproval" a
+    WHERE a."requestId" = "FactoringRequest"."id"
+      AND a."organizationId" = "FactoringRequest"."organizationId"
+  ) >= 2
+);
+GRANT UPDATE ("status", "updatedAt") ON "FactoringRequest" TO infinity_app;
+
 -- Incorpora el evento de aprobación a la lista cerrada de auditoría.
 CREATE OR REPLACE FUNCTION app_write_audit(
   p_organization_id text,
