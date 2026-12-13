@@ -28,7 +28,8 @@ import {
 import type { SessionContext } from "@/modules/identity/types";
 import { createUser, getUser, listAssignablePermissions, listRoles, listUsers, updateOwnProfile, updateRolePermissions, updateUser } from "@/modules/identity/user-service";
 import { createBranch, listBranches, listOrganizations, updateBranch, updateOrganization } from "@/modules/organization/service";
-import { createCustomer, createFactoringRequest, listCustomers, listFactoringRequests } from "@/modules/factoring/service";
+import { createCustomer, createFactoringRequest, createRequestDocument, getRequestDocument, listCustomers, listFactoringRequests } from "@/modules/factoring/service";
+import { readPrivateUpload } from "@/modules/factoring/private-storage";
 import { clearSessionCookie, readCookie, SESSION_COOKIE, sessionCookie } from "@/server/auth/cookies";
 import { AppError, toErrorResponse } from "@/server/http/errors";
 import { assertMutationOrigin, readJson, requestMeta } from "@/server/http/request";
@@ -235,5 +236,36 @@ export function factoringRequestsHandler(request: Request) {
     const body = parse(requestCreateSchema, await readJson(request));
     const factoringRequest = await createFactoringRequest(actor, body, requestMeta(request));
     return json({ request: factoringRequest }, 201);
+  });
+}
+
+
+export function requestDocumentsHandler(request: Request, requestId: string) {
+  return handle(request, async () => {
+    const actor = await currentActor(request);
+    if (request.method !== "POST") throw new AppError(405, "method_not_allowed", "Método no permitido.");
+    const form = await request.formData();
+    const file = form.get("file");
+    if (!(file instanceof File)) throw new AppError(400, "file_required", "Seleccione un archivo para adjuntar.");
+    const document = await createRequestDocument(actor, requestId, file, requestMeta(request));
+    return json({ document }, 201);
+  });
+}
+
+export function documentDownloadHandler(request: Request, documentId: string) {
+  return handle(request, async () => {
+    const actor = await currentActor(request);
+    if (request.method !== "GET") throw new AppError(405, "method_not_allowed", "Método no permitido.");
+    const document = await getRequestDocument(actor, documentId, requestMeta(request));
+    const bytes = await readPrivateUpload(document.storageKey);
+    return new Response(bytes, {
+      headers: {
+        "Content-Type": document.mimeType,
+        "Content-Length": String(bytes.byteLength),
+        "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(document.originalName)}`,
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
   });
 }
