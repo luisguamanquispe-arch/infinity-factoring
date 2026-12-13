@@ -19,8 +19,9 @@ export function AppShell({ session, children }: { session: SessionContext; child
         <div className="border-b border-white/10 px-5 py-6">
           <p className="text-[11px] tracking-[0.22em] text-[#c4a46a]">INFINITY</p>
           <p className="mt-1 text-lg font-semibold">Factoring</p>
+          <p className="mt-2 text-xs font-medium tracking-wide text-white/80">FLUJO FACTORING S.A.</p>
           <p className="mt-3 text-xs text-white/70">{REALM_LABEL[session.realm]}</p>
-          <p className="text-sm">{session.organizationName ?? "Administración del servicio"}</p>
+          <p className="text-sm">{session.organizationName ?? "FLUJO FACTORING S.A."}</p>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 py-4 md:flex-col">
           {LINKS.filter((link) => link.allow(session)).map((link) => (
