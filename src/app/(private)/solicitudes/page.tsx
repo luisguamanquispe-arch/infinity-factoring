@@ -15,6 +15,7 @@ export default async function RequestsPage() {
     : session.permissions.includes("organization.requests.create");
   const canObserve = !isClient && session.permissions.includes("organization.requests.update");
   const canRespond = isClient && session.permissions.includes("portal.requests.respond");
+  const canApprove = !isClient && session.permissions.includes("organization.requests.approve");
   const loaded = await orDenied(async () => {
     const requests = await listFactoringRequests(session);
     const customers = isClient ? [] : await listCustomers(session);
@@ -31,6 +32,8 @@ export default async function RequestsPage() {
       canUpload={canUpload}
       canObserve={canObserve}
       canRespond={canRespond}
+      canApprove={canApprove}
+      currentUserId={session.userId}
     /></div>
   </section>;
 }
