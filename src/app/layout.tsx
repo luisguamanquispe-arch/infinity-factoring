@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: "Plataforma de administración de FLUJO FACTORING S.A.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es" className="h-full">
       <body className={`${sans.className} min-h-full antialiased`}>{children}</body>
