@@ -17,7 +17,7 @@ type Request = {
   id: string; reference: string; subject: string; description: string | null; status: string; createdAt: Date; submittedAt: Date | null;
   customer: { id: string; type: "NATURAL_PERSON" | "LEGAL_ENTITY"; identification: string; legalName: string | null; firstName: string | null; lastName: string | null };
   documents: { id: string; originalName: string; mimeType: string; sizeBytes: number; createdAt: Date }[];
-  observations: { id: string; body: string; createdAt: Date; authorUserId: string; responses: { id: string; body: string; createdAt: Date; authorUserId: string }[] }[];
+  observations: { id: string; body: string; createdAt: Date; responses: { id: string; body: string; createdAt: Date }[] }[];
   approvals: { id: string; approvalNumber: number; approverUserId: string; createdAt: Date; approver: { id: string; fullName: string } }[];
 };
 
