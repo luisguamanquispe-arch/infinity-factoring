@@ -71,6 +71,7 @@ model Organization {
   auditLogs              AuditLog[]
   customers              Customer[]
   factoringRequests      FactoringRequest[]
+  requestDocuments       RequestDocument[]
 }
 
 model Branch {
@@ -298,15 +299,17 @@ model FactoringRequest {
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
+  documents      RequestDocument[]
+
   @@index([organizationId, status, createdAt])
   @@index([customerId, createdAt])
-  documents      RequestDocument[]
 }
 
 /// Metadatos de archivos privados asociados a una solicitud.
 model RequestDocument {
   id               String          @id @default(cuid())
   organizationId   String
+  organization     Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   requestId        String
   request          FactoringRequest @relation(fields: [requestId], references: [id], onDelete: Restrict)
   uploadedByUserId String
@@ -318,6 +321,6 @@ model RequestDocument {
   sha256           String
   createdAt        DateTime        @default(now())
 
-  @@index([organizationId, requestId, createdAt])
+  @@index([organizationId, requestId, createdAt], map: "RequestDocument_org_request_created_idx")
   @@index([uploadedByUserId])
 }
