@@ -13,6 +13,8 @@ export default async function RequestsPage() {
   const canUpload = isClient
     ? session.permissions.includes("portal.requests.create")
     : session.permissions.includes("organization.requests.create");
+  const canObserve = !isClient && session.permissions.includes("organization.requests.update");
+  const canRespond = isClient && session.permissions.includes("portal.requests.respond");
   const loaded = await orDenied(async () => {
     const requests = await listFactoringRequests(session);
     const customers = isClient ? [] : await listCustomers(session);
@@ -27,6 +29,8 @@ export default async function RequestsPage() {
       customers={loaded.value.customers.map(c => ({ id: c.id, label: c.type === "LEGAL_ENTITY" ? `${c.identification} · ${c.legalName}` : `${c.identification} · ${c.firstName} ${c.lastName}` }))}
       isClient={isClient}
       canUpload={canUpload}
+      canObserve={canObserve}
+      canRespond={canRespond}
     /></div>
   </section>;
 }
