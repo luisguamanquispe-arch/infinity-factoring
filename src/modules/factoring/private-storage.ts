@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { getConfig } from "@/server/config";
 import { AppError } from "@/server/http/errors";
@@ -38,6 +38,7 @@ export async function savePrivateUpload(file: File) {
   const storageKey = randomUUID();
   const root = storageRoot();
   await mkdir(root, { recursive: true, mode: 0o700 });
+  await chmod(root, 0o700);
   await writeFile(filePath(storageKey), bytes, { flag: "wx", mode: 0o600 });
   const baseName = path.parse(path.basename(file.name)).name.replace(/[^\p{L}\p{N}._-]+/gu, "_").slice(0, 100) || "documento";
   const originalName = `${baseName}${type.extension}`;
