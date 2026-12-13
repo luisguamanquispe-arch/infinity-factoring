@@ -127,6 +127,10 @@ export async function listFactoringRequests(actor: SessionContext) {
             responses: { orderBy: { createdAt: "asc" }, select: { id: true, body: true, authorUserId: true, createdAt: true } },
           },
         },
+        approvals: {
+          orderBy: { approvalNumber: "asc" },
+          include: { approver: { select: { id: true, fullName: true } } },
+        },
       },
     }),
   );
@@ -332,5 +336,49 @@ export async function respondToRequestObservation(
       newValues: { observationId, requestId: observation.requestId },
     });
     return response;
+  });
+}
+
+
+export async function approveFactoringRequest(
+  actor: SessionContext,
+  requestId: string,
+  meta: { ipAddress: string | null; userAgent: string | null },
+) {
+  const organizationId = requireCompanyActor(actor);
+  requirePermission(actor, "requests.approve");
+  return withRls(contextOf(actor), async (db) => {
+    const locked = await db.$queryRaw<Array<{ id: string }>>`
+      SELECT id FROM "FactoringRequest"
+      WHERE id = ${requestId} AND "organizationId" = ${organizationId}
+      FOR UPDATE
+    `;
+    if (locked.length === 0) throw new AppError(404, "request_not_found", "La solicitud no existe o no tiene acceso.");
+
+    const existing = await db.requestApproval.findMany({
+      where: { requestId, organizationId },
+      orderBy: { approvalNumber: "asc" },
+      select: { id: true, approverUserId: true, approvalNumber: true },
+    });
+    if (existing.some((item) => item.approverUserId === actor.userId)) {
+      throw new AppError(409, "approval_already_recorded", "Este usuario ya registró su aprobación para la solicitud.");
+    }
+    if (existing.length >= 2) {
+      throw new AppError(409, "approval_complete", "La solicitud ya cuenta con las dos aprobaciones independientes.");
+    }
+
+    const approvalNumber = existing.length + 1;
+    const approval = await db.requestApproval.create({
+      data: { organizationId, requestId, approverUserId: actor.userId, approvalNumber },
+      include: { approver: { select: { id: true, fullName: true } } },
+    });
+    const approvalCount = existing.length + 1;
+    await writeAudit(db, {
+      organizationId, actorUserId: actor.userId, action: "request.approved",
+      entityType: "RequestApproval", entityId: approval.id,
+      ipAddress: meta.ipAddress, userAgent: meta.userAgent,
+      newValues: { requestId, approvalNumber, approvalCount, finalApprovalReached: approvalCount === 2 },
+    });
+    return { approval, approvalCount, requiredApprovals: 2, finalApprovalReached: approvalCount === 2 };
   });
 }
