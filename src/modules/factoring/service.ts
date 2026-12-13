@@ -123,8 +123,14 @@ export async function listFactoringRequests(actor: SessionContext) {
         },
         observations: {
           orderBy: { createdAt: "asc" },
-          include: {
-            responses: { orderBy: { createdAt: "asc" }, select: { id: true, body: true, authorUserId: true, createdAt: true } },
+          select: {
+            id: true,
+            body: true,
+            createdAt: true,
+            responses: {
+              orderBy: { createdAt: "asc" },
+              select: { id: true, body: true, createdAt: true },
+            },
           },
         },
         // La identidad de los aprobadores es información interna; no se consulta ni serializa en el portal del cliente.
