@@ -14,6 +14,8 @@ import {
   branchSchema,
   branchUpdateSchema,
   changePasswordSchema,
+  customerCreateSchema,
+  requestCreateSchema,
   forgotSchema,
   loginSchema,
   organizationSchema,
@@ -27,6 +29,7 @@ import {
 import type { SessionContext } from "@/modules/identity/types";
 import { createUser, getUser, listAssignablePermissions, listRoles, listUsers, updateOwnProfile, updateRolePermissions, updateUser } from "@/modules/identity/user-service";
 import { createBranch, createOrganization, listBranches, listOrganizations, updateBranch, updateOrganization } from "@/modules/organization/service";
+import { createCustomer, createFactoringRequest, listCustomers, listFactoringRequests } from "@/modules/factoring/service";
 import { clearSessionCookie, readCookie, SESSION_COOKIE, sessionCookie } from "@/server/auth/cookies";
 import { AppError, toErrorResponse } from "@/server/http/errors";
 import { assertMutationOrigin, readJson, requestMeta } from "@/server/http/request";
@@ -215,5 +218,25 @@ export function passwordHandler(request: Request) {
     const body = parse(changePasswordSchema, await readJson(request));
     await changeOwnPassword(actor, { ...body, ...requestMeta(request) });
     return json({ ok: true }, 200, clearSessionCookie());
+  });
+}
+
+export function customersHandler(request: Request) {
+  return handle(request, async () => {
+    const actor = await currentActor(request);
+    if (request.method === "GET") return json({ customers: await listCustomers(actor) });
+    const body = parse(customerCreateSchema, await readJson(request));
+    const customer = await createCustomer(actor, body, requestMeta(request));
+    return json({ customer }, 201);
+  });
+}
+
+export function factoringRequestsHandler(request: Request) {
+  return handle(request, async () => {
+    const actor = await currentActor(request);
+    if (request.method === "GET") return json({ requests: await listFactoringRequests(actor) });
+    const body = parse(requestCreateSchema, await readJson(request));
+    const factoringRequest = await createFactoringRequest(actor, body, requestMeta(request));
+    return json({ request: factoringRequest }, 201);
   });
 }
