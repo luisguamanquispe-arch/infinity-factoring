@@ -63,12 +63,12 @@ const MAX_MULTIPART_BYTES = 11 * 1024 * 1024;
 
 async function readLimitedMultipart(request: Request): Promise<FormData> {
   const contentType = request.headers.get("content-type") ?? "";
-  if (!/^multipart\\/form-data\\s*;/i.test(contentType)) {
+  if (!/^multipart\/form-data\s*;/i.test(contentType)) {
     throw new AppError(415, "content_type", "El contenido debe ser multipart/form-data.");
   }
   const declaredLength = request.headers.get("content-length");
   if (declaredLength !== null) {
-    if (!/^\\d+$/.test(declaredLength)) {
+    if (!/^\d+$/.test(declaredLength)) {
       throw new AppError(400, "invalid_content_length", "El tamaño de la solicitud no es válido.");
     }
     const declaredBytes = Number(declaredLength);
