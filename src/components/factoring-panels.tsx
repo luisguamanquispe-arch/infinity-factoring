@@ -143,13 +143,13 @@ export function RequestsPanel({ requests, customers, isClient, canUpload, canObs
           <Button type="submit" size="sm" variant="outline" disabled={uploadingId === r.id}>{uploadingId === r.id ? "Adjuntando…" : "Adjuntar"}</Button>
         </form> : null}
         {r.documents.length ? <ul className="grid gap-1">{r.documents.map(doc => <li key={doc.id} className="text-xs"><a className="text-blue-700 underline" href={"/api/documents/" + doc.id}>{doc.originalName}</a><span className="ml-1 text-muted-foreground">({(doc.sizeBytes / 1024).toFixed(0)} KB)</span></li>)}</ul> : <span className="text-xs text-muted-foreground">Sin documentos adjuntos.</span>}
-        <div className="mt-3 border-t pt-3">
+        {!isClient ? <div className="mt-3 border-t pt-3">
           <p className="mb-2 text-xs font-semibold">Aprobaciones independientes ({r.approvals.length}/2)</p>
           {r.approvals.map(approval => <p key={approval.id} className="text-xs">Aprobación {approval.approvalNumber}: {approval.approver.fullName} · {new Date(approval.createdAt).toLocaleString("es-EC")}</p>)}
           {r.approvals.length === 2 ? <p className="mt-1 text-xs font-semibold text-emerald-700">Doble aprobación completada</p> : <p className="text-xs text-muted-foreground">Pendiente de {2-r.approvals.length} aprobación(es) independiente(s).</p>}
           {canApprove && r.approvals.length < 2 && !r.approvals.some(a => a.approverUserId === currentUserId) ? <Button type="button" size="sm" variant="outline" className="mt-2" disabled={approvingId === r.id} onClick={() => approve(r.id)}>{approvingId === r.id ? "Registrando…" : "Aprobar solicitud"}</Button> : null}
           {r.approvals.some(a => a.approverUserId === currentUserId) ? <p className="mt-1 text-xs text-muted-foreground">Ya registró su aprobación en esta solicitud.</p> : null}
-        </div>
+        </div> : null}
         <div className="mt-3 border-t pt-3">
           <p className="mb-2 text-xs font-semibold">Observaciones y respuestas ({r.observations.length})</p>
           {r.observations.map(observation => <div key={observation.id} className="mb-3 rounded-lg bg-slate-50 p-2 text-xs">
