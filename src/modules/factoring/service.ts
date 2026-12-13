@@ -128,6 +128,9 @@ export async function createFactoringRequest(
 ) {
   if (!actor.organizationId) throw new AppError(403, "forbidden", "La cuenta no pertenece a FLUJO FACTORING.");
   const isClient = actor.realm === "CLIENT";
+  if (!isClient && !input.customerId) {
+    throw new AppError(400, "customer_required", "Seleccione un cliente para registrar la solicitud.");
+  }
   if (isClient) requirePermission(actor, "requests.create");
   else {
     requireCompanyActor(actor);
