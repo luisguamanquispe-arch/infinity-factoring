@@ -1,6 +1,8 @@
 # INFINITY FACTORING
 
-Base de la plataforma de FLUJO FACTORING S.A. Esta entrega corresponde a la Fase 1: arquitectura, base de datos exclusiva, autenticación, roles, auditoría y las pantallas de administración. No incluye módulos de cartera ni parámetros comerciales.
+Sistema interno de uso exclusivo de FLUJO FACTORING S.A. No es SaaS ni multiempresa. La arquitectura conserva Organization como registro único de la empresa y Branch para sus sucursales. Los clientes externos (personas naturales y jurídicas) son terceros con solicitudes y expedientes propios; no son tenants.
+
+El alcance funcional de la primera entrega está definido en `ALCANCE_OPERATIVO_FLUJO.md`: clientes, solicitudes, expedientes, archivos privados, revisión documental, observaciones, doble aprobación independiente, auditoría y seguimiento. No incluye cotizador, contratos, desembolsos ni contabilidad.
 
 La especificación completa está en `PROJECT_SPEC.md`. El diagnóstico previo a esta fase está en `DIAGNOSTICO_INICIAL.md`. El informe de esta entrega está en `FASE_1.md`.
 
@@ -47,7 +49,7 @@ Antes de `db:setup`, reemplazar cada `REEMPLAZAR` por una clave local que no se 
 
 La aplicación queda en `http://localhost:3000`.
 
-`db:setup` levanta el contenedor, espera a que esté sano, aplica las migraciones y carga la semilla de desarrollo. La semilla crea la organización de arranque, la sucursal Matriz y cuatro usuarios locales. No carga tasas, porcentajes ni clientes reales.
+`db:setup` levanta el contenedor, espera a que esté sano, aplica las migraciones y carga la semilla de desarrollo. La semilla crea el registro único de FLUJO FACTORING S.A., la sucursal Matriz y usuarios locales de desarrollo. No carga tasas, porcentajes ni clientes reales.
 
 ## Comandos
 
@@ -109,7 +111,7 @@ Estos usuarios no representan personas reales. Sus contraseñas viven en `.env.s
 
 | Correo | Ámbito |
 |---|---|
-| `plataforma@infinity.local` | Plataforma |
+| `plataforma@infinity.local` | Cuenta técnica heredada; no habilita operación SaaS ni alta de otras empresas |
 | `admin@flujo.local` | Empresa |
 | `operador@flujo.local` | Empresa |
 | `cliente@flujo.local` | Portal de clientes |
